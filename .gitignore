@@ -1,0 +1,5 @@
+.vscode/settings.json
+web/.vscode/settings.json
+/.venv/
+__pycache__/
+*.py[cod]
