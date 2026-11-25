@@ -1,7 +1,55 @@
-from django.shortcuts import render
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required, permission_required
+from django.core.exceptions import PermissionDenied
+from django.http import HttpRequest, HttpResponse
+from django.shortcuts import redirect, render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods
 
-# Create your views here.
-from django.http import HttpResponse
+from app.models import Evenement, Prise
+from app.services.prises import commander
 
-def home(request):
-    return HttpResponse("Hello, Django!")
+
+def etat_leds(prises: list[Prise]) -> str:
+    """Donne l'état du bouton qui commande toutes les LED."""
+    if not prises or any(not prise.en_ligne for prise in prises):
+        return "inconnu"
+    if all(prise.led for prise in prises):
+        return "toutes ON"
+    if any(prise.led for prise in prises):
+        return "mixtes"
+    return "toutes OFF"
+
+
+@login_required
+@permission_required("app.view_prise", raise_exception=True)
+@never_cache
+@require_http_methods(["GET", "POST"])
+def home(request: HttpRequest) -> HttpResponse:
+    """Affiche les prises et traite les formulaires de commande."""
+    if request.method == "POST":
+        if not request.user.has_perm("app.change_prise"):
+            raise PermissionDenied
+        donnees = request.POST.dict()
+        if "valeur" in donnees:
+            donnees["valeur"] = donnees["valeur"] == "true"
+        try:
+            commander(donnees)
+            messages.success(request, "Modification confirmée.")
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        return redirect("home")
+    prises = list(Prise.objects.filter(active=True).prefetch_related("plages"))
+    for prise in prises:
+        prise.plage1 = None
+        prise.plage2 = None
+        for plage in prise.plages.all():
+            if plage.numero == 1:
+                prise.plage1 = plage
+            else:
+                prise.plage2 = plage
+    return render(request, "app/home.html", {
+        "prises": prises,
+        "led_global": etat_leds(prises),
+        "evenements": Evenement.objects.select_related("prise")[:10],
+    })

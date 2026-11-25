@@ -6,17 +6,18 @@ Le site du Raspberry Pi est accessible sur [lerb.freeboxos.fr](http://lerb.freeb
 ## Architecture du projet
 
 L'[architecture cible](docs/architecture.md) relie les prises ESP8266 au
-Raspberry Pi par MQTT, avec Django pour le site et l'API Android. Elle couvre
-les cinq cahiers des charges du [sujet](sujet/SAE301_Projet_PriseElectriqueWifi_FI_2026_27.pdf).
+Raspberry Pi par MQTT, avec Django pour les pages et formulaires. Le
+[sujet](sujet/SAE301_Projet_PriseElectriqueWifi_FI_2026_27.pdf) reste la référence du projet.
 
-- [Protocoles HTTP et MQTT](docs/protocoles.md).
+- [Messages MQTT](docs/protocoles.md).
 - [Validation selon le barème](docs/validation.md).
-- [Firmware](firmware/README.md), [électronique](hardware/README.md) et
-  [infrastructure du Pi](docs/README.md).
+- [Serveur Django et logique du Pi](docs/serveur-django.md).
+- [Infrastructure du Pi](docs/README.md).
 
-Le site contient actuellement une page d'accueil Django et l'application
-Android possède un mode démo. L'API, le service IoT et le firmware décrits dans
-l'architecture restent à implémenter.
+Le serveur contient le tableau de bord et les formulaires, sans API HTTP.
+`manage.py run_iot` traite MQTT et les horaires ; `manage.py run_alertes`
+envoie les alertes facultatives. L'application Android conserve son mode démo
+et utilise MQTT sur WebSocket en mode réel.
 
 ## Lancer Django après un clone
 

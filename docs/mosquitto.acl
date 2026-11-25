@@ -1,0 +1,17 @@
+user sae301-pi
+topic read sae301/prises/+/etat
+topic read sae301/prises/+/disponibilite
+topic write sae301/prises/+/commande
+topic read sae301/mobile/+/commande
+topic write sae301/mobile/etat
+topic write sae301/mobile/+/retour
+
+user sae301-mobile
+topic write sae301/mobile/+/commande
+topic read sae301/mobile/etat
+topic read sae301/mobile/+/retour
+
+user sae301-prises
+topic read sae301/prises/+/commande
+topic write sae301/prises/+/etat
+topic write sae301/prises/+/disponibilite

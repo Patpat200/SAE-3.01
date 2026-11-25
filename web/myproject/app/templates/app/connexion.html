@@ -1,0 +1,12 @@
+{% extends 'app/base.html' %}
+{% block title %}Connexion · Prises WiFi{% endblock %}
+{% block content %}
+<section>
+  <h2>Connexion au serveur</h2>
+  <form method="post">{% csrf_token %}
+    {{ form.as_p }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button>Se connecter</button>
+  </form>
+</section>
+{% endblock %}

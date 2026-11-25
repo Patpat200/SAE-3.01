@@ -1,0 +1,23 @@
+[Unit]
+Description=SAE301 MQTT et horaires
+After=network-online.target mosquitto.service
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=sae301-web
+Group=sae301-web
+WorkingDirectory=/opt/SAE-3.01/web/myproject
+EnvironmentFile=/etc/sae301/gunicorn.env
+EnvironmentFile=-/etc/sae301/iot.env
+ExecStart=/opt/SAE-3.01/web/venv/bin/python manage.py run_iot
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/sae301
+
+[Install]
+WantedBy=multi-user.target

@@ -47,8 +47,9 @@ de points individuels renseignés ; ne pas leur attribuer un score inventé.
 | Réponse d'installation perdue | Nouvelle demande avec le même nonce : même identifiant et une seule ligne en base. |
 | Commande globale partiellement confirmée | Erreur signalée, états confirmés conservés et résultat mixte ou inconnu affiché. |
 
-Les tests automatiques porteront en priorité sur les validations HTTP, les
-horaires, la corrélation MQTT, les alertes et l'idempotence de l'installation.
+Les tests du serveur couvrent les formulaires Django, les horaires, les
+commandes MQTT du mobile et les alertes. Le projet App Inventor est raccordé
+en MQTT ; ses essais sur téléphone et l'installation automatique restent à faire.
 Les essais de relais, de LED, de flash et de réseau se feront sur le matériel.
 
 Sources : [sujet](../sujet/SAE301_Projet_PriseElectriqueWifi_FI_2026_27.pdf) et

@@ -1,0 +1,59 @@
+{% extends 'app/base.html' %}
+{% block content %}
+<section>
+  <h2>État des prises</h2>
+  <p>LED : {{ led_global }}. Les états affichés sont les derniers retours des prises.</p>
+  {% if perms.app.change_prise and prises %}
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="led_toutes">
+    <button name="valeur" value="true">Toutes les LED ON</button>
+    <button name="valeur" value="false">Toutes les LED OFF</button>
+  </form>{% endif %}
+  <p><a href="{% url 'home' %}">Actualiser les états</a></p>
+</section>
+<div class="prises">
+{% for prise in prises %}
+<section>
+  <h2>{{ prise.nom }}</h2>
+  <p>{{ prise.id }} · <strong>{% if prise.en_ligne %}En ligne{% else %}Hors ligne{% endif %}</strong></p>
+  <p>Relais : {{ prise.relais|yesno:'ON,OFF' }} · LED : {{ prise.led|yesno:'ON,OFF' }}</p>
+  <p>Température : {% if prise.temperature != None %}{{ prise.temperature }} °C{% else %}inconnue{% endif %}</p>
+  {% if prise.alerte_temperature %}<p class="error">Seuil de température dépassé</p>{% endif %}
+  <p>Programme : {{ prise.programme|yesno:'activé,désactivé' }}</p>
+  {% if perms.app.change_prise %}
+  <form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ prise.id }}">
+    <input type="hidden" name="action" value="relais">
+    <button name="valeur" value="true" {% if not prise.en_ligne %}disabled{% endif %}>Allumer</button>
+    <button name="valeur" value="false" {% if not prise.en_ligne %}disabled{% endif %}>Éteindre</button>
+  </form>
+  <form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ prise.id }}">
+    <input type="hidden" name="action" value="led">
+    <button name="valeur" value="true" {% if not prise.en_ligne %}disabled{% endif %}>LED ON</button>
+    <button name="valeur" value="false" {% if not prise.en_ligne %}disabled{% endif %}>LED OFF</button>
+  </form>
+  <form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ prise.id }}">
+    <input type="hidden" name="action" value="nom">
+    <label>Nom <input name="nom" value="{{ prise.nom }}" required maxlength="80"></label><button>Renommer</button>
+  </form>
+  <form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ prise.id }}">
+    <input type="hidden" name="action" value="horaires">
+    <p><label>Plage 1 <input type="time" name="debut1" value="{{ prise.plage1.debut|time:'H:i' }}" required></label>
+      <label>à <input type="time" name="fin1" value="{{ prise.plage1.fin|time:'H:i' }}" required></label></p>
+    <p><label>Plage 2 <input type="time" name="debut2" value="{{ prise.plage2.debut|time:'H:i' }}" required></label>
+      <label>à <input type="time" name="fin2" value="{{ prise.plage2.fin|time:'H:i' }}" required></label></p>
+    <button>Enregistrer les horaires</button>
+  </form>
+  <form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ prise.id }}">
+    <input type="hidden" name="action" value="programme">
+    <button name="valeur" value="{{ prise.programme|yesno:'false,true' }}">{% if prise.programme %}Désactiver{% else %}Activer{% endif %} le programme</button>
+  </form>
+  {% endif %}
+</section>
+{% empty %}<section><h2>Aucune prise enregistrée</h2>
+<p>Ajoute une prise dans l'administration et reporte son identifiant dans le firmware.</p></section>
+{% endfor %}
+</div>
+<section><h2>Derniers événements</h2>
+  <ul>{% for evenement in evenements %}<li>{{ evenement.cree_le }} · {{ evenement.prise.nom }} · {{ evenement.get_type_display }}</li>
+  {% empty %}<li>Aucun événement.</li>{% endfor %}</ul>
+</section>
+{% endblock %}
