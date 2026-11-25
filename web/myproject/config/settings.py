@@ -90,6 +90,7 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': os.environ.get("DJANGO_DB_PATH", BASE_DIR / "db.sqlite3"),
+        'OPTIONS': {'timeout': 0.2, 'transaction_mode': 'IMMEDIATE'},
     }
 }
 
@@ -116,9 +117,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'fr-fr'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Europe/Paris'
 
 USE_I18N = True
 
@@ -137,6 +138,40 @@ STATIC_ROOT = os.environ.get("DJANGO_STATIC_ROOT", BASE_DIR / "staticfiles")
 
 MAILERS = {
     'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        'BACKEND': os.environ.get('MAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend'),
+        'OPTIONS': {},
     },
 }
+
+if MAILERS['default']['BACKEND'] == 'django.core.mail.backends.smtp.EmailBackend':
+    MAILERS['default']['OPTIONS'] = {
+        'host': os.environ.get('SMTP_HOST', 'localhost'),
+        'port': int(os.environ.get('SMTP_PORT', '587')),
+        'username': os.environ.get('SMTP_USER', ''),
+        'password': os.environ.get('SMTP_PASSWORD', ''),
+        'use_tls': os.environ.get('SMTP_TLS', '1') == '1',
+        'timeout': 10,
+    }
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'sae301@localhost')
+ALERT_EMAIL_TO = [v.strip() for v in os.environ.get('ALERT_EMAIL_TO', '').split(',') if v.strip()]
+ALERT_SMS_TO = [v.strip() for v in os.environ.get('ALERT_SMS_TO', '').split(',') if v.strip()]
+GAMMU_CONFIG = os.environ.get('GAMMU_CONFIG', '')
+
+LOGIN_URL = 'connexion'
+LOGIN_REDIRECT_URL = 'home'
+LOGOUT_REDIRECT_URL = 'connexion'
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+# À activer uniquement derrière le Nginx de confiance décrit dans docs/deploiement.md.
+if os.environ.get('DJANGO_TRUST_PROXY', '0') == '1':
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+IOT_COMMAND_TIMEOUT = 3
+IOT_OFFLINE_SECONDS = 30
+IOT_TEMPERATURE_HYSTERESIS = 2
+MQTT_HOST = os.environ.get('MQTT_HOST', '127.0.0.1')
+MQTT_PORT = int(os.environ.get('MQTT_PORT', '1883'))
+MQTT_USERNAME = os.environ.get('MQTT_USERNAME', '')
+MQTT_PASSWORD = os.environ.get('MQTT_PASSWORD', '')
+MQTT_CA_FILE = os.environ.get('MQTT_CA_FILE', '')
+MQTT_CLIENT_ID = os.environ.get('MQTT_CLIENT_ID', 'sae301-pi')

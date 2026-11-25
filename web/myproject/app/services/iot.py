@@ -1,0 +1,59 @@
+"""Échange les commandes et les états avec les prises."""
+
+import json
+import uuid
+
+from django.utils import timezone
+
+from app.models import Commande, Prise
+from .prises import expirer_commandes
+from .retours import recevoir_etat
+
+
+def traiter_messages(transport) -> None:
+    """Lit la file MQTT et enregistre les retours des prises."""
+    while transport.messages:
+        topic, contenu, retained = transport.messages.popleft()
+        if topic in ("connexion", "deconnexion"):
+            Prise.objects.update(connectee=False, programme_cible=None)
+            continue
+
+        parties = topic.split("/")
+        if len(parties) != 4:
+            continue
+        identifiant = parties[2]
+        categorie = parties[3]
+        if categorie == "etat" and not retained:
+            try:
+                recevoir_etat(identifiant, json.loads(contenu))
+            except ValueError:
+                print(f"Message invalide pour la prise {identifiant}.")
+        elif categorie == "disponibilite":
+            if contenu == b"offline":
+                Prise.objects.filter(pk=identifiant).update(connectee=False, programme_cible=None)
+            elif contenu == b"online" and Prise.objects.filter(pk=identifiant, active=True).exists():
+                # On attend un état frais avant d'afficher la prise en ligne.
+                transport.publier(identifiant, {"action": "etat", "commande_id": str(uuid.uuid4())})
+
+
+def distribuer_commandes(transport) -> None:
+    """Publie les commandes en attente sur les topics des prises."""
+    expirer_commandes()
+    if not transport.connecte:
+        return
+
+    for commande in Commande.objects.filter(statut="attente").select_related("prise"):
+        if commande.prise.en_ligne and commande.expire_le > timezone.now():
+            commande.statut = "envoyee"
+            commande.save()
+            envoye = transport.publier(commande.prise_id, {
+                "commande_id": str(commande.id),
+                "action": commande.action,
+                "valeur": commande.valeur,
+            })
+            if envoye:
+                continue
+        commande.statut = "echec"
+        commande.save()
+        if commande.origine == "horaires":
+            Prise.objects.filter(pk=commande.prise_id).update(programme_cible=None)

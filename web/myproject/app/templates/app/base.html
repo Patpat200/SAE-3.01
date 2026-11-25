@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Prises WiFi SAE301{% endblock %}</title>
+  {% load static %}<link rel="stylesheet" href="{% static 'app/style.css' %}">
+</head>
+<body>
+  <header><h1>Prises WiFi</h1>
+    {% if user.is_authenticated %}<nav><a href="{% url 'home' %}">Tableau de bord</a>
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administration</a>{% endif %}
+      <form method="post" action="{% url 'deconnexion' %}">{% csrf_token %}<button>Déconnexion</button></form>
+    </nav>{% endif %}
+  </header>
+  <main>
+    {% for message in messages %}<p role="status" class="message {{ message.tags }}">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

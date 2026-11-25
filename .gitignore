@@ -6,3 +6,10 @@ __pycache__/
 
 /web/venv/
 /web/myproject/staticfiles/
+.env
+.env.*
+!.env.example
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+sae301-iot.lock

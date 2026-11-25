@@ -1,9 +1,9 @@
 # Prises Wi-Fi SAE301
 
-Le mode démo est disponible dans le projet fourni. Les routes du mode réel
-ci-dessous constituent le contrat à implémenter côté Raspberry Pi ; le socle
-Django ne les expose pas encore. Voir l'[architecture du projet](../docs/architecture.md)
-et les [protocoles communs](../docs/protocoles.md).
+Le mode démo est disponible. Le serveur Django utilise maintenant uniquement
+MQTT et n'expose plus les anciennes routes HTTP décrites ci-dessous.
+Le mode réel de cette application reste donc à adapter.
+Voir le [protocole MQTT actuel](../docs/protocoles.md).
 
 ## Tester l’application maintenant
 
