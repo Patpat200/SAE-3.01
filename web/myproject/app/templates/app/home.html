@@ -1,8 +1,10 @@
 {% extends 'app/base.html' %}
+{% load static %}
 {% block content %}
 <section>
   <h2>État des prises</h2>
-  <p>LED : {{ led_global }}. Les états affichés sont les derniers retours des prises.</p>
+  <p>LED : <span id="led-global">{{ led_global }}</span>. Les états s’actualisent automatiquement.</p>
+  <p id="erreur-etats" class="error" role="status" hidden>Actualisation interrompue. Les états affichés peuvent être anciens.</p>
   {% if perms.app.change_prise and prises %}
   <form method="post">{% csrf_token %}<input type="hidden" name="action" value="led_toutes">
     <button name="valeur" value="true">Toutes les LED ON</button>
@@ -12,20 +14,25 @@
 </section>
 <div class="prises">
 {% for prise in prises %}
-<section>
+<section data-prise-id="{{ prise.id }}">
   <h2>{{ prise.nom }}</h2>
-  <p>{{ prise.id }} · <strong>{% if prise.en_ligne %}En ligne{% else %}Hors ligne{% endif %}</strong></p>
-  <p>Relais : {{ prise.relais|yesno:'ON,OFF' }} · LED : {{ prise.led|yesno:'ON,OFF' }}</p>
-  <p>Température : {% if prise.temperature != None %}{{ prise.temperature }} °C{% else %}inconnue{% endif %}</p>
-  {% if prise.alerte_temperature %}<p class="error">Seuil de température dépassé</p>{% endif %}
+  <p>{{ prise.id }} · <strong data-connection>{% if prise.en_ligne %}En ligne{% else %}Hors ligne{% endif %}</strong></p>
+  <div class="prise-status {% if not prise.en_ligne %}is-unknown{% elif prise.relais %}is-on{% else %}is-off{% endif %}" data-status>
+    <span class="power-indicator" aria-hidden="true"></span>
+    <div><strong class="power-state" data-power role="status">{% if not prise.en_ligne %}ÉTAT INCONNU{% elif prise.relais %}ALLUMÉE{% else %}ÉTEINTE{% endif %}</strong>
+      <p data-power-detail>{% if prise.en_ligne %}{% if prise.relais %}Relais fermé · sortie alimentée{% else %}Relais ouvert · sortie coupée{% endif %}{% elif prise.derniere_vue %}Dernier état reçu : {{ prise.relais|yesno:'allumée,éteinte' }}{% else %}Aucun état reçu{% endif %}</p></div>
+  </div>
+  <p data-led>LED : {% if prise.en_ligne %}{{ prise.led|yesno:'allumée,éteinte' }}{% else %}inconnue{% endif %}</p>
+  <p>Température : <span data-temperature>{% if prise.temperature != None %}{{ prise.temperature }} °C{% else %}inconnue{% endif %}</span></p>
+  <p class="error" data-alert {% if not prise.alerte_temperature %}hidden{% endif %}>Seuil de température dépassé</p>
   <p>Programme : {{ prise.programme|yesno:'activé,désactivé' }}</p>
   {% if perms.app.change_prise %}
-  <form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ prise.id }}">
+  <form method="post" data-sortie>{% csrf_token %}<input type="hidden" name="id" value="{{ prise.id }}">
     <input type="hidden" name="action" value="relais">
     <button name="valeur" value="true" {% if not prise.en_ligne %}disabled{% endif %}>Allumer</button>
     <button name="valeur" value="false" {% if not prise.en_ligne %}disabled{% endif %}>Éteindre</button>
   </form>
-  <form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ prise.id }}">
+  <form method="post" data-sortie>{% csrf_token %}<input type="hidden" name="id" value="{{ prise.id }}">
     <input type="hidden" name="action" value="led">
     <button name="valeur" value="true" {% if not prise.en_ligne %}disabled{% endif %}>LED ON</button>
     <button name="valeur" value="false" {% if not prise.en_ligne %}disabled{% endif %}>LED OFF</button>
@@ -56,4 +63,5 @@
   <ul>{% for evenement in evenements %}<li>{{ evenement.cree_le }} · {{ evenement.prise.nom }} · {{ evenement.get_type_display }}</li>
   {% empty %}<li>Aucun événement.</li>{% endfor %}</ul>
 </section>
+<script src="{% static 'app/etats.js' %}" data-url="{% url 'etats_prises' %}" defer></script>
 {% endblock %}

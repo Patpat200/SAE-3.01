@@ -13,6 +13,7 @@ Raspberry Pi par MQTT, avec Django pour les pages et formulaires. Le
 - [Validation selon le barème](docs/validation.md).
 - [Serveur Django et logique du Pi](docs/serveur-django.md).
 - [Infrastructure du Pi](docs/README.md).
+- [Simulateur de prise MQTT](test/README.md).
 
 Le serveur contient le tableau de bord et les formulaires, sans API HTTP.
 `manage.py run_iot` traite MQTT et les horaires ; `manage.py run_alertes`

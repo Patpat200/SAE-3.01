@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prise virtuelle ESP32</title>
+  <style>
+    :root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #ecf1f7; background: #0c1420; font-size: 16px; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    main { max-width: 1020px; margin: auto; padding: 44px 24px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 32px; }
+    h1 { font-size: 1.55rem; margin: 0 0 9px; font-weight: 650; letter-spacing: -.035em; }
+    h2 { font-size: 1rem; margin: 0 0 20px; font-weight: 600; }
+    p { margin: 0; line-height: 1.6; }
+    .muted { color: #a4b3c5; font-size: .9rem; }
+    .connection { border: 1px solid #334154; border-radius: 24px; padding: 10px 15px; font-size: .9rem; white-space: nowrap; }
+    .connection[data-online="true"] { color: #9fe7c1; border-color: #2b6550; background: #152b24; }
+    .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .device { background: #152132; border: 1px solid #2a394b; border-radius: 22px; padding: 32px; text-align: center; }
+    .device-label { display: flex; justify-content: space-between; align-items: center; text-align: left; font-size: .9rem; color: #b0bfd0; }
+    .device-id { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; color: #e3ebf5; }
+    .socket { width: 200px; height: 226px; margin: 30px auto 24px; border-radius: 34px; background: linear-gradient(145deg, #f7f9fc, #ccd6e2); border: 1px solid #b1becd; box-shadow: 0 12px 0 #8a99ab, 0 25px 45px #0005; position: relative; display: grid; place-items: center; transition: box-shadow .25s; }
+    .socket-face { width: 143px; height: 143px; border-radius: 50%; background: #d6dfe9; border: 7px solid #e8eef5; box-shadow: inset 2px 4px 9px #62758a66; position: relative; }
+    .hole { position: absolute; top: 61px; width: 15px; height: 20px; border-radius: 8px; background: #1f2c3c; box-shadow: inset 0 2px 5px #000b; }
+    .hole.left { left: 26px; } .hole.right { right: 26px; }
+    .earth { position: absolute; top: 23px; left: calc(50% - 4px); width: 8px; height: 20px; border-radius: 4px; background: #8191a2; }
+    .power-line { position: absolute; top: 16px; height: 5px; width: 45px; border-radius: 10px; background: #7d8b9a; transition: background .25s, box-shadow .25s; }
+    .device[data-power="on"] .power-line { background: #37bf7a; box-shadow: 0 0 18px #44ed99b3; }
+    .device[data-power="on"] .socket { box-shadow: 0 12px 0 #8a99ab, 0 25px 55px #46d69223; }
+    .status { font-size: 2.4rem; letter-spacing: -.03em; font-weight: 750; margin-bottom: 6px; color: #d9e1eb; }
+    .device[data-power="on"] .status { color: #8ee4b6; }
+    .status-detail { font-size: .9rem; color: #a4b3c5; min-height: 24px; }
+    .led-row { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 24px; font-size: .95rem; }
+    .led { width: 12px; height: 12px; border-radius: 50%; background: #4d5969; border: 1px solid #7b8796; }
+    .led[data-on="true"] { background: #ffd36d; border-color: #ffd36d; box-shadow: 0 0 13px #ffd36d88; }
+    .controls { display: grid; gap: 18px; align-content: start; }
+    .panel { border: 1px solid #2a394b; border-radius: 16px; background: #111c2b; padding: 24px; }
+    .buttons { display: flex; gap: 10px; }
+    button, input { font: inherit; border-radius: 9px; border: 1px solid #3f5168; padding: 12px 15px; min-height: 46px; }
+    button { cursor: pointer; color: #edf3fc; background: #26394f; font-weight: 600; }
+    button:hover { background: #344b66; }
+    button:disabled { opacity: .45; cursor: default; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #80b7ff; outline-offset: 3px; }
+    .buttons button { flex: 1; }
+    .primary { background: #216e4c; border-color: #3c9e73; }
+    .primary:hover { background: #29855d; }
+    .secondary { background: transparent; }
+    .wide { width: 100%; margin-top: 10px; }
+    .temperature { font-size: 2rem; font-weight: 650; margin: -6px 0 18px; }
+    label { display: block; color: #a4b3c5; font-size: .9rem; margin-bottom: 8px; }
+    .temperature-form { display: flex; gap: 10px; }
+    input { background: #0c1420; color: #edf3fc; min-width: 0; width: 100%; }
+    .temperature-form input { flex: 1; }
+    .text-button { border: 0; padding: 0; min-height: 36px; margin-top: 10px; background: transparent; color: #a4b3c5; text-decoration: underline; font-weight: 400; }
+    .text-button:hover { background: transparent; color: #edf3fc; }
+    footer { display: flex; justify-content: space-between; gap: 15px; margin-top: 24px; color: #a4b3c5; font-size: .85rem; }
+    #message { margin-top: 18px; color: #ffb8ad; min-height: 24px; }
+    @media (max-width: 680px) { main { padding: 24px 16px; } header { align-items: flex-start; flex-direction: column; } .layout { grid-template-columns: 1fr; } .device { padding: 24px; } footer { flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div><h1>Prise virtuelle ESP32</h1><p class="muted" id="broker">Connexion au simulateur…</p></div>
+      <p class="connection" id="connection" role="status">Connexion…</p>
+    </header>
+    <div class="layout">
+      <section class="device" id="device" data-power="unknown" aria-label="État de la prise virtuelle">
+        <div class="device-label"><span>Sortie électrique</span><span class="device-id" id="device-id">—</span></div>
+        <div class="socket" aria-hidden="true"><span class="power-line"></span><div class="socket-face"><span class="earth"></span><span class="hole left"></span><span class="hole right"></span></div></div>
+        <p class="status" id="power" role="status" aria-live="polite">—</p>
+        <p class="status-detail" id="power-detail">En attente de l’état de la prise</p>
+        <div class="led-row"><span class="led" id="led" aria-hidden="true"></span><span id="led-label">LED —</span></div>
+      </section>
+      <div class="controls">
+        <section class="panel">
+          <h2>Bouton physique</h2>
+          <div class="buttons"><button class="primary" id="turn-on" disabled>Allumer</button><button class="secondary" id="turn-off" disabled>Éteindre</button></div>
+          <button class="wide secondary" id="toggle-led" disabled>Allumer la LED</button>
+        </section>
+        <section class="panel">
+          <h2>Sonde de température</h2>
+          <p class="temperature" id="temperature-value">— °C</p>
+          <form id="temperature-form">
+            <label for="temperature">Température simulée (°C)</label>
+            <div class="temperature-form"><input id="temperature" name="temperature" type="number" min="-55" max="125" step="0.1" value="22.4" required><button id="apply-temperature" disabled>Appliquer</button></div>
+          </form>
+          <button class="text-button" id="remove-sensor" disabled>Débrancher la sonde</button>
+        </section>
+      </div>
+    </div>
+    <p id="message" role="alert"></p>
+    <footer><p id="last-action">En attente d’un état MQTT</p><p>Les commandes du site apparaissent ici automatiquement.</p></footer>
+  </main>
+  <script>
+    const token = '__SIMULATEUR_TOKEN__';
+    const byId = id => document.getElementById(id);
+    const controls = ['turn-on', 'turn-off', 'toggle-led', 'apply-temperature', 'remove-sensor'];
+    let current = null;
+    let busy = false;
+    let temperatureEdited = false;
+
+    function setEnabled(enabled) {
+      for (const id of controls) byId(id).disabled = !enabled;
+    }
+
+    function render(state) {
+      current = state;
+      byId('broker').textContent = `Broker MQTT · ${state.broker}`;
+      byId('device-id').textContent = state.id;
+      byId('connection').textContent = state.connectee ? 'Connectée au broker' : 'Déconnectée du broker';
+      byId('connection').dataset.online = String(state.connectee);
+      byId('device').dataset.power = state.connectee ? (state.relais ? 'on' : 'off') : 'unknown';
+      byId('power').textContent = state.connectee ? (state.relais ? 'ALLUMÉE' : 'ÉTEINTE') : 'HORS LIGNE';
+      byId('power-detail').textContent = state.connectee ? (state.relais ? 'Relais fermé · sortie alimentée' : 'Relais ouvert · sortie coupée') : 'État de la sortie indisponible';
+      byId('led').dataset.on = String(state.connectee && state.led);
+      byId('led-label').textContent = state.connectee ? `LED ${state.led ? 'allumée' : 'éteinte'}` : 'LED inconnue';
+      byId('toggle-led').textContent = state.led ? 'Éteindre la LED' : 'Allumer la LED';
+      byId('temperature-value').textContent = state.temperature === null ? 'Sonde débranchée' : `${state.temperature.toLocaleString('fr-FR')} °C`;
+      if (!temperatureEdited && document.activeElement !== byId('temperature')) {
+        byId('temperature').value = state.temperature ?? '';
+      }
+      const origins = { commande: 'Commande reçue du site', bouton: 'Bouton physique', temperature: 'Température modifiée', demarrage: 'Démarrage', periodique: 'État périodique' };
+      const hour = state.derniere_publication ? new Date(state.derniere_publication * 1000).toLocaleTimeString('fr-FR') : '—';
+      byId('last-action').textContent = `${origins[state.origine] || 'État reçu'} · ${hour}`;
+      setEnabled(state.connectee && !busy);
+    }
+
+    async function request(path, options) {
+      const response = await fetch(path, options);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.erreur || 'La requête a échoué.');
+      return result;
+    }
+
+    async function command(action, valeur) {
+      if (busy) return;
+      busy = true;
+      setEnabled(false);
+      byId('message').textContent = '';
+      try {
+        const state = await request('/api/commande', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Simulateur-Token': token },
+          body: JSON.stringify({ action, valeur }),
+        });
+        if (action === 'temperature') temperatureEdited = false;
+        render(state);
+      } catch (error) {
+        byId('message').textContent = error.message;
+      } finally {
+        busy = false;
+        setEnabled(Boolean(current?.connectee));
+      }
+    }
+
+    async function poll() {
+      try {
+        const state = await request('/api/etat');
+        render(state);
+      } catch (error) {
+        current = null;
+        setEnabled(false);
+        byId('connection').textContent = 'Simulateur arrêté';
+        byId('connection').dataset.online = 'false';
+        byId('device').dataset.power = 'unknown';
+        byId('power').textContent = 'HORS LIGNE';
+        byId('power-detail').textContent = 'Relance le programme sur cette machine.';
+        byId('led').dataset.on = 'false';
+        byId('led-label').textContent = 'LED inconnue';
+      } finally {
+        setTimeout(poll, 500);
+      }
+    }
+
+    byId('turn-on').addEventListener('click', () => command('relais', true));
+    byId('turn-off').addEventListener('click', () => command('relais', false));
+    byId('toggle-led').addEventListener('click', () => command('led', !current.led));
+    byId('remove-sensor').addEventListener('click', () => command('temperature', null));
+    byId('temperature').addEventListener('input', () => { temperatureEdited = true; });
+    byId('temperature-form').addEventListener('submit', event => {
+      event.preventDefault();
+      if (byId('temperature-form').reportValidity()) command('temperature', Number(byId('temperature').value));
+    });
+    poll();
+  </script>
+</body>
+</html>

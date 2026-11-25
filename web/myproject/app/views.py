@@ -1,13 +1,33 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import PermissionDenied
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods
 
 from app.models import Evenement, Prise
 from app.services.prises import commander
+
+
+@login_required
+@permission_required("app.view_prise", raise_exception=True)
+@never_cache
+@require_GET
+def etats_prises(request: HttpRequest) -> JsonResponse:
+    """Actualise les indicateurs sans remplacer les formulaires en cours de saisie."""
+    return JsonResponse({"prises": [
+        {
+            "id": prise.pk,
+            "en_ligne": prise.en_ligne,
+            "relais": prise.relais,
+            "led": prise.led,
+            "temperature": prise.temperature,
+            "alerte_temperature": prise.alerte_temperature,
+            "derniere_vue": prise.derniere_vue.isoformat() if prise.derniere_vue else None,
+        }
+        for prise in Prise.objects.filter(active=True)
+    ]})
 
 
 def etat_leds(prises: list[Prise]) -> str:

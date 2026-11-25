@@ -12,3 +12,10 @@ button { background: #155c79; color: white; cursor: pointer; margin: .15rem; }
 button:disabled { background: #687b86; cursor: default; }
 a { color: #155c79; } .error { color: #a32222; } .success { color: #25603c; }
 .message { padding: .75rem; background: white; border: 1px solid currentColor; }
+.prise-status { display: flex; align-items: center; gap: 1rem; padding: 1rem; margin: 1rem 0; border-radius: .5rem; background: #eef1f4; color: #334655; }
+.prise-status.is-on { background: #e5f7ec; color: #17643a; }
+.prise-status.is-off { background: #e9eef6; color: #324c6b; }
+.power-indicator { flex: 0 0 1.1rem; height: 1.1rem; border-radius: 50%; background: #758494; }
+.is-on .power-indicator { background: #238a50; box-shadow: 0 0 0 .3rem #238a501a; }
+.power-state { font-size: 1.5rem; letter-spacing: .02em; }
+.prise-status p { margin: .2rem 0 0; font-size: .9rem; }
