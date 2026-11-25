@@ -1,0 +1,31 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PTERODACTYL PANEL - PTERODACTYL.IO",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-11-25T12:00:00+00:00",
+    "name": "Eclipse Mosquitto (MQTT)",
+    "author": "custom@pterodactyl.io",
+    "description": "Broker MQTT Mosquitto pour Pterodactyl. Installation automatique du broker et de ses dependances dans /home/container. Utilise le port principal attribue au serveur. Connexions anonymes autorisees par defaut, comme dans l’egg initial. Apres import : selectionner l’image Alpine indiquee, remettre la commande de demarrage par defaut et reinstaller le serveur.",
+    "features": null,
+    "docker_images": {
+        "Alpine": "ghcr.io/pterodactyl/yolks:alpine"
+    },
+    "file_denylist": [],
+    "startup": "/bin/ash /home/container/start-mosquitto.sh",
+    "config": {
+        "files": "{\n    \"mosquitto.conf\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"listener \": \"listener {{server.build.default.port}} 0.0.0.0\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \" running\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/ash\nset -eu\napk add --no-cache mosquitto musl-utils\ncd /mnt/server\nmkdir -p mosquitto/bin mosquitto/lib data\n\n# Copie le broker et ses dependances dans les fichiers du serveur.\ncp /usr/sbin/mosquitto mosquitto/bin/mosquitto\nldd /usr/sbin/mosquitto > /tmp/mosquitto-ldd.txt\nawk '{ for (i = 1; i <= NF; i++) if ($i ~ /^\\//) print $i }' /tmp/mosquitto-ldd.txt | sort -u > /tmp/mosquitto-libs.txt\nwhile IFS= read -r library; do\n    cp -L \"$library\" mosquitto/lib/\ndone < /tmp/mosquitto-libs.txt\n\n# Garde la configuration existante lors d'une reinstallation.\nif [ ! -f mosquitto.conf ]; then\n    cat > mosquitto.conf <<'CONF'\n# Le port est adapte automatiquement au demarrage.\nlistener 1883 0.0.0.0\nallow_anonymous true\npersistence true\npersistence_location /home/container/data/\nautosave_interval 60\nlog_dest stdout\nconnection_messages true\nCONF\nfi\n\ncat > start-mosquitto.sh <<'LAUNCHER'\n#!/bin/ash\nset -eu\nBASE=$(CDPATH= cd \"$(dirname \"$0\")\" && pwd)\ncd \"$BASE\"\n\ncase \"${SERVER_PORT:-}\" in\n    ''|*[!0-9]*) echo \"Erreur : SERVER_PORT doit contenir le port attribue par Pterodactyl.\" >&2; exit 1 ;;\nesac\nif [ \"$SERVER_PORT\" -lt 1 ] || [ \"$SERVER_PORT\" -gt 65535 ]; then\n    echo \"Erreur : port MQTT invalide.\" >&2\n    exit 1\nfi\nif [ ! -f mosquitto.conf ]; then\n    echo \"Erreur : mosquitto.conf absent. Reinstaller le serveur depuis Pterodactyl.\" >&2\n    exit 1\nfi\n\n# Met a jour le premier listener sans effacer les autres reglages.\nawk -v port=\"$SERVER_PORT\" '\n    $1 == \"listener\" && !updated {\n        $0 = \"listener \" port \" 0.0.0.0\"\n        updated = 1\n    }\n    { print }\n    END { if (!updated) print \"listener \" port \" 0.0.0.0\" }\n' mosquitto.conf > mosquitto.conf.tmp\nmv mosquitto.conf.tmp mosquitto.conf\nmkdir -p data\n\n# Utilise les bibliotheques installees avec le broker.\nset -- \"$BASE\"/mosquitto/lib/ld-musl-*.so.1\nif [ \"$#\" -ne 1 ] || [ ! -x \"$1\" ] || [ ! -x \"$BASE/mosquitto/bin/mosquitto\" ]; then\n    echo \"Erreur : installation Mosquitto incomplete. Reinstaller le serveur.\" >&2\n    exit 1\nfi\nexec \"$1\" --library-path \"$BASE/mosquitto/lib\" \"$BASE/mosquitto/bin/mosquitto\" -c \"$BASE/mosquitto.conf\"\nLAUNCHER\nchmod 755 start-mosquitto.sh mosquitto/bin/mosquitto mosquitto/lib/ld-musl-*.so.1\nprintf '%s\\n' \"Installation terminee. Le port MQTT sera celui attribue par Pterodactyl.\"\n",
+            "container": "alpine:3.22",
+            "entrypoint": "ash"
+        }
+    },
+    "variables": []
+}
