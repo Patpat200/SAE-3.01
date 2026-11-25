@@ -3,6 +3,21 @@
 Le dépôt contient un [projet App Inventor](app/README-APP.md) et un site Django.
 Le site du Raspberry Pi est accessible sur [lerb.freeboxos.fr](http://lerb.freeboxos.fr/).
 
+## Architecture du projet
+
+L'[architecture cible](docs/architecture.md) relie les prises ESP8266 au
+Raspberry Pi par MQTT, avec Django pour le site et l'API Android. Elle couvre
+les cinq cahiers des charges du [sujet](sujet/SAE301_Projet_PriseElectriqueWifi_FI_2026_27.pdf).
+
+- [Protocoles HTTP et MQTT](docs/protocoles.md).
+- [Validation selon le barème](docs/validation.md).
+- [Firmware](firmware/README.md), [électronique](hardware/README.md) et
+  [infrastructure du Pi](docs/README.md).
+
+Le site contient actuellement une page d'accueil Django et l'application
+Android possède un mode démo. L'API, le service IoT et le firmware décrits dans
+l'architecture restent à implémenter.
+
 ## Lancer Django après un clone
 
 Installe Python 3.13 ou une version plus récente compatible avec Django, puis

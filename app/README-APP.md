@@ -1,5 +1,10 @@
 # Prises Wi-Fi SAE301
 
+Le mode démo est disponible dans le projet fourni. Les routes du mode réel
+ci-dessous constituent le contrat à implémenter côté Raspberry Pi ; le socle
+Django ne les expose pas encore. Voir l'[architecture du projet](../docs/architecture.md)
+et les [protocoles communs](../docs/protocoles.md).
+
 ## Tester l’application maintenant
 
 1. Importe `PriseWifiSAE301.aia` dans [MIT App Inventor](https://ai2.appinventor.mit.edu/) via **Projects → Import project (.aia) from my computer**.
