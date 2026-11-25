@@ -1,49 +1,80 @@
-# Application mobile MQTT
+# Application mobile MQTT/TCP
 
-Le projet `PriseWifiSAE301.aia` conserve l'interface et le mode démo.
-En mode réel, il communique avec le Raspberry Pi par MQTT sur WebSocket,
-sur le même broker que les prises. Aucun appel à une API HTTP n'est utilisé.
+Le projet `PriseWifiSAE301.aia` utilise une connexion MQTT native Android.
+L'interface, le choix des prises, les commandes, les horaires et le mode démo
+sont conservés.
 
-## Essayer l'application
+## Importer et connecter l'application
 
-1. Importer le `.aia` dans [MIT App Inventor](https://ai2.appinventor.mit.edu/).
+1. Importer `app/PriseWifiSAE301.aia` dans
+   [MIT App Inventor](https://ai2.appinventor.mit.edu/).
 2. Ouvrir **Connect → AI Companion** et scanner le QR code sur Android.
-3. Essayer les boutons et les deux plages en mode démo.
-4. Dans **Réglages et connexion**, saisir le broker, par exemple
-   `ws://192.168.1.50:9001/mqtt`, l'utilisateur `sae301-mobile` et le mot de passe
-   configuré sur Mosquitto.
-5. Appuyer sur **Connecter au broker MQTT**. Le Pi doit exécuter `run_iot`.
+   Après le remplacement d'une ancienne version du projet, reconnecter
+   Companion pour charger l'extension native incluse.
+3. Dans **Réglages et connexion**, l'adresse est déjà préremplie :
+   `mqtt://130.61.213.241:20082/`.
+4. Laisser **Utilisateur MQTT** et **Mot de passe MQTT** vides pour la
+   configuration actuelle de ce broker.
+5. Appuyer sur **Connecter au broker MQTT**.
 
-Le téléphone et le broker doivent être joignables sur le réseau de TP.
-Utiliser `wss://domaine/mqtt` avec un certificat reconnu pour une connexion
-chiffrée. Le mot de passe reste en mémoire et n'est pas enregistré dans TinyDB.
+Le service `run_iot` du Raspberry Pi doit utiliser le même broker et gérer
+les topics mobiles ci-dessous. Le mot de passe n'est pas conservé dans
+TinyDB. L'adresse et l'utilisateur peuvent être mémorisés.
 
-Le Pi reçoit les commandes du téléphone, applique les mêmes règles que le
-site et renvoie les états confirmés. Un appui physique ou un changement de
-température met aussi l'affichage à jour. Les notifications de l'application
-fonctionnent pendant son utilisation ; aucun service push n'est ajouté.
+Pour changer de serveur, saisir `mqtt://hote:port/` avec un nom d'hôte ou une
+adresse IPv4. Le client natif extrait l'hôte et le port et utilise le
+protocole TCP. L'URL peut aussi être saisie sans le `/` final.
 
-## Fichiers à modifier
+## Topics utilisés
 
-- `mqtt/mqtt.js` : connexion, abonnements, commandes et retour vers les blocs.
-- `mqtt/mqtt.html` : page locale chargée par le WebViewer.
-- `PriseWifiSAE301.aia` : interface et blocs modifiables dans App Inventor.
-- `packager.py` : copie les fichiers du dossier `mqtt/` dans le `.aia`.
+| Topic | Utilisation |
+| --- | --- |
+| `sae301/mobile/etat` | États partagés des prises, reçus par l'app. |
+| `sae301/mobile/<client_id>/commande` | Demandes de l'app au Pi. |
+| `sae301/mobile/<client_id>/retour` | Réponses du Pi à cette app. |
 
-Après une modification du JavaScript, exécuter depuis la racine :
+L'extension génère un identifiant MQTT unique pour le téléphone. Le Pi
+reçoit les demandes et renvoie les états après confirmation par les prises.
+Pendant une commande, un état partagé ne remplace pas la réponse attendue
+sur le topic privé `retour`. Une absence de réponse du Pi est signalée après
+cinq secondes. Les mises à jour périodiques restent espacées de trois secondes.
+
+Le mode démo reste utilisable sans broker. Passer en mode démo ou appuyer sur
+**Déconnecter** ferme la connexion MQTT.
+
+## Sources et reconstruction
+
+- `src/Screen1.scm` contient les composants de l'interface App Inventor.
+- `src/Screen1.bky` contient les blocs, dont `PontMqtt`, `ConnecterMqtt`,
+  `PublierMqtt`, `FermerMqtt`, `MqttTick` et les événements natifs.
+- `extensions/` contient **UrsPahoMqttClient 1.1.0** et sa provenance.
+- `packager.py` assemble les sources et l'extension dans le `.aia`.
+
+L'extension est déjà embarquée dans le projet. Sa
+[documentation officielle](https://www.ullisroboterseite.de/android-AI2-PahoMQTT-en.html)
+décrit la connexion TCP, les propriétés et les événements utilisés.
+
+Après une modification des sources, reconstruire depuis la racine :
 
 ```sh
 python3 app/packager.py
 ```
 
-Les fichiers MQTT sont embarqués dans l'application. Le composant WebViewer
-natif échange avec les blocs via `WebViewString`, selon la
-[documentation MIT](https://ai2.appinventor.mit.edu/reference/components/userinterface.html#WebViewer).
-La bibliothèque [Eclipse Paho JavaScript 1.1.0](https://github.com/eclipse-paho/paho.mqtt.javascript/tree/v1.1.0)
-est incluse avec sa licence ; son code n'est pas du code métier du projet.
+Si les blocs ou l'interface sont modifiés directement dans App Inventor,
+exporter le `.aia` et reporter ses fichiers `Screen1.scm` et `Screen1.bky`
+dans `app/src/` avant de reconstruire.
 
-Le [protocole](../docs/protocoles.md) et la
-[configuration du broker](../docs/serveur-django.md) décrivent le raccordement.
-Le pont JavaScript se vérifie avec `node app/mqtt.test.cjs`. L'import,
-la compilation et les essais sur téléphone doivent aussi être vérifiés
-avec AI Companion et le broker réel.
+## Vérification
+
+```sh
+python3 -m unittest discover -s app -p 'test_*.py' -v
+```
+
+Ces tests exécutent les blocs du raccordement avec des composants Android
+remplacés par des doubles. Ils vérifient la validation des adresses, la
+connexion, les topics, les retours privés, les délais, la déconnexion et
+l'intégration exacte de l'extension dans l'archive.
+
+La bibliothèque Java embarquée a aussi été testée contre le broker réel.
+L'import du projet, la compilation APK et l'utilisation sur un téléphone
+restent à vérifier avec App Inventor et AI Companion.
