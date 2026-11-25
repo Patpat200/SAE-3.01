@@ -3,3 +3,6 @@ web/.vscode/settings.json
 /.venv/
 __pycache__/
 *.py[cod]
+
+/web/venv/
+/web/myproject/staticfiles/
