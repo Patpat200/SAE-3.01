@@ -12,6 +12,7 @@ def etat_mobile() -> dict:
     for prise in Prise.objects.filter(active=True).prefetch_related("plages"):
         donnees = {
             "id": prise.id,
+            "identifiant_mqtt": prise.identifiant_mqtt,
             "nom": prise.nom,
             "en_ligne": prise.en_ligne,
             "relais": prise.relais,

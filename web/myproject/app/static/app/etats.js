@@ -3,6 +3,8 @@
   const error = document.getElementById('erreur-etats');
 
   function update(card, state) {
+    card.querySelector('[data-nom]').textContent = state.nom;
+    card.querySelector('[data-mqtt-id]').textContent = state.identifiant_mqtt ?? 'Identifiant MQTT à configurer';
     const status = card.querySelector('[data-status]');
     status.className = `prise-status ${state.en_ligne ? (state.relais ? 'is-on' : 'is-off') : 'is-unknown'}`;
     card.querySelector('[data-connection]').textContent = state.en_ligne ? 'En ligne' : 'Hors ligne';

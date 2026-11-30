@@ -1,8 +1,6 @@
 # Application mobile MQTT/TCP
 
 Le projet `PriseWifiSAE301.aia` utilise une connexion MQTT native Android.
-L'interface, le choix des prises, les commandes, les horaires et le mode démo
-sont conservés.
 
 ## Importer et connecter l'application
 
@@ -15,7 +13,8 @@ sont conservés.
    `mqtt://130.61.213.241:20082/`.
 4. Laisser **Utilisateur MQTT** et **Mot de passe MQTT** vides pour la
    configuration actuelle de ce broker.
-5. Appuyer sur **Connecter au broker MQTT**.
+5. La connexion démarre à l’ouverture de l’application. Après avoir modifié les
+   réglages, appuyer sur **Connecter au broker MQTT**.
 
 Le service `run_iot` du Raspberry Pi doit utiliser le même broker et gérer
 les topics mobiles ci-dessous. Le mot de passe n'est pas conservé dans
@@ -24,6 +23,12 @@ TinyDB. L'adresse et l'utilisateur peuvent être mémorisés.
 Pour changer de serveur, saisir `mqtt://hote:port/` avec un nom d'hôte ou une
 adresse IPv4. Le client natif extrait l'hôte et le port et utilise le
 protocole TCP. L'URL peut aussi être saisie sans le `/` final.
+
+## Configuration des prises
+
+Les cartes affichent les deux prises enregistrées sur le serveur. Utiliser
+**Administration → Prises** dans Django pour renseigner leurs identifiants
+MQTT. Le nom peut aussi être modifié depuis la fiche de la prise dans Android.
 
 ## Topics utilisés
 
@@ -35,11 +40,10 @@ protocole TCP. L'URL peut aussi être saisie sans le `/` final.
 
 L'extension génère un identifiant MQTT unique pour le téléphone. Le Pi
 reçoit les demandes et renvoie les états après confirmation par les prises.
-Pendant une commande, un état partagé ne remplace pas la réponse attendue
-sur le topic privé `retour`. Une absence de réponse du Pi est signalée après
+Les états partagés actualisent l'affichage même pendant une commande.
+La réponse sur le topic privé `retour` termine la commande. Une absence de réponse du Pi est signalée après
 cinq secondes. Les mises à jour périodiques restent espacées de trois secondes.
 
-Le mode démo reste utilisable sans broker. Passer en mode démo ou appuyer sur
 **Déconnecter** ferme la connexion MQTT.
 
 ## Sources et reconstruction

@@ -66,11 +66,14 @@ du relais. Le serveur se charge des horaires, des noms et des alertes.
 
 ## Application mobile
 
-Le téléphone se connecte au listener WebSocket du broker, par exemple
-`ws://192.168.1.50:9001/mqtt`, avec le compte `sae301-mobile` et son mot de
-passe. Il crée un identifiant de client temporaire et s'abonne à son topic
-`retour` ainsi qu'à `sae301/mobile/etat`. Utiliser `wss://` avec un certificat
-reconnu pour une connexion chiffrée.
+Le téléphone et Django utilisent par défaut le broker
+`mqtt://130.61.213.241:20082`. Le téléphone crée un identifiant de client,
+publie sur `sae301/mobile/<client_id>/commande` et s'abonne à
+`sae301/mobile/<client_id>/retour` ainsi qu'à `sae301/mobile/etat`.
+Django conserve le dernier état partagé sur le broker et le met à jour
+quand l'état confirmé d'une prise change. Le navigateur actualise ses
+indicateurs toutes les deux secondes à partir du même état enregistré
+par Django.
 
 Les demandes utilisent ces objets JSON sur le topic `commande` du téléphone :
 

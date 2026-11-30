@@ -10,7 +10,7 @@ et le [protocole](protocoles.md) définit les messages des prises.
 | --- | --- |
 | Nginx et Gunicorn | Pages Django, connexion et administration. |
 | Mosquitto privé | Transport des commandes et des états. |
-| App Inventor | Connexion MQTT au même broker, via WebSocket sur le port 9001. |
+| App Inventor | Connexion MQTT au même broker, via MQTT/TCP sur le port 20082 par défaut. |
 | `manage.py run_iot` | Traitement MQTT et horaires. |
 | `manage.py run_alertes` | Envoi facultatif des mails et SMS. |
 

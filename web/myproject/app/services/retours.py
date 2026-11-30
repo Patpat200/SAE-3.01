@@ -1,5 +1,7 @@
 """Validation des messages des prises et mise à jour des états confirmés."""
 
+import uuid
+
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
@@ -9,7 +11,7 @@ from app.models import Commande, Evenement, Notification, Prise
 
 def valider_message(identifiant: str, donnees: dict) -> None:
     """Vérifie l'identifiant, les états et la mesure de température."""
-    if donnees.get("id") != identifiant:
+    if not isinstance(donnees, dict) or donnees.get("id") != identifiant:
         raise ValueError("Identifiant différent de celui du topic.")
     if type(donnees["relais"]) is not bool or type(donnees["led"]) is not bool:
         raise ValueError("Les états relais et LED doivent être des booléens.")
@@ -17,6 +19,13 @@ def valider_message(identifiant: str, donnees: dict) -> None:
         raise ValueError("boot_id manquant.")
     if type(donnees["sequence"]) is not int or donnees["sequence"] < 0:
         raise ValueError("Séquence invalide.")
+    if not isinstance(donnees.get("origine"), str):
+        raise ValueError("Origine manquante.")
+    commande_id = donnees.get("commande_id")
+    if commande_id is not None:
+        if not isinstance(commande_id, str):
+            raise ValueError("Identifiant de commande invalide.")
+        uuid.UUID(commande_id)
     temperature = donnees.get("temperature")
     if temperature is not None and not -55 <= temperature <= 125:
         raise ValueError("Température invalide.")
@@ -48,7 +57,7 @@ def actualiser_alerte(prise: Prise) -> None:
 def recevoir_etat(identifiant: str, donnees: dict) -> bool:
     """Enregistre un état récent et ignore les messages déjà reçus."""
     valider_message(identifiant, donnees)
-    prise = Prise.objects.filter(pk=identifiant, active=True).first()
+    prise = Prise.objects.filter(identifiant_mqtt=identifiant, active=True).first()
     if not prise:
         return False
     if prise.boot_id == donnees["boot_id"] and prise.sequence is not None and donnees["sequence"] <= prise.sequence:

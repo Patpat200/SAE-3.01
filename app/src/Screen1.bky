@@ -79,14 +79,6 @@
       </block>
     </value>
   </block>
-  <block type="global_declaration" id="b31" x="35" y="1142">
-    <field name="NAME">demoPrises</field>
-    <value name="VALUE">
-      <block type="lists_create_with" id="b10">
-        <mutation items="0" />
-      </block>
-    </value>
-  </block>
   <block type="global_declaration" id="b32" x="35" y="1265">
     <field name="NAME">ids</field>
     <value name="VALUE">
@@ -276,8 +268,8 @@
                 </value>
                 <next>
                   <block type="procedures_callnoreturn" id="b51">
-                    <mutation name="AccueilDemo" />
-                    <field name="PROCNAME">AccueilDemo</field>
+                    <mutation name="Configurer" />
+                    <field name="PROCNAME">Configurer</field>
                   </block>
                 </next>
               </block>
@@ -338,43 +330,6 @@
             <field name="PROCNAME">Informer</field>
             <value name="ARG0">
               <block type="text" id="b60">
-                <field name="TEXT">Attends la fin de la requête.</field>
-              </block>
-            </value>
-          </block>
-        </statement>
-      </block>
-    </statement>
-  </block>
-  <block type="component_event" id="b70" x="35" y="3257">
-    <mutation component_type="Button" instance_name="LancerDemo" is_generic="false" event_name="Click" />
-    <field name="COMPONENT_SELECTOR">LancerDemo</field>
-    <statement name="DO">
-      <block type="controls_if" id="b69">
-        <mutation else="1" />
-        <value name="IF0">
-          <block type="logic_negate" id="b65">
-            <value name="BOOL">
-              <block type="lexical_variable_get" id="b64">
-                <field name="VAR">global occupe</field>
-              </block>
-            </value>
-          </block>
-        </value>
-        <statement name="DO0">
-          <block type="procedures_callnoreturn" id="b66">
-            <mutation name="AccueilDemo" />
-            <field name="PROCNAME">AccueilDemo</field>
-          </block>
-        </statement>
-        <statement name="ELSE">
-          <block type="procedures_callnoreturn" id="b68">
-            <mutation name="Informer">
-              <arg name="message" />
-            </mutation>
-            <field name="PROCNAME">Informer</field>
-            <value name="ARG0">
-              <block type="text" id="b67">
                 <field name="TEXT">Attends la fin de la requête.</field>
               </block>
             </value>
@@ -731,23 +686,8 @@
     <field name="COMPONENT_SELECTOR">Actualiser</field>
     <statement name="DO">
       <block type="controls_if" id="b155">
-        <mutation elseif="1" else="1" />
+        <mutation elseif="0" else="1" />
         <value name="IF0">
-          <block type="logic_compare" id="b139">
-            <field name="OP">EQ</field>
-            <value name="A">
-              <block type="lexical_variable_get" id="b137">
-                <field name="VAR">global mode</field>
-              </block>
-            </value>
-            <value name="B">
-              <block type="text" id="b138">
-                <field name="TEXT">demo</field>
-              </block>
-            </value>
-          </block>
-        </value>
-        <value name="IF1">
           <block type="logic_compare" id="b144">
             <field name="OP">EQ</field>
             <value name="A">
@@ -763,19 +703,6 @@
           </block>
         </value>
         <statement name="DO0">
-          <block type="procedures_callnoreturn" id="b141">
-            <mutation name="AppliquerEtat">
-              <arg name="nouvellesPrises" />
-            </mutation>
-            <field name="PROCNAME">AppliquerEtat</field>
-            <value name="ARG0">
-              <block type="lexical_variable_get" id="b140">
-                <field name="VAR">global demoPrises</field>
-              </block>
-            </value>
-          </block>
-        </statement>
-        <statement name="DO1">
           <block type="controls_if" id="b152">
             <mutation else="1" />
             <value name="IF0">
@@ -1425,7 +1352,7 @@
     <field name="NAME">Envoyer</field>
     <statement name="STACK">
       <block type="controls_if" id="b350">
-        <mutation elseif="4" />
+        <mutation elseif="3" />
         <value name="IF0">
           <block type="lexical_variable_get" id="b324">
             <field name="VAR">global occupe</field>
@@ -1471,21 +1398,6 @@
           </block>
         </value>
         <value name="IF3">
-          <block type="logic_compare" id="b341">
-            <field name="OP">EQ</field>
-            <value name="A">
-              <block type="lexical_variable_get" id="b339">
-                <field name="VAR">global mode</field>
-              </block>
-            </value>
-            <value name="B">
-              <block type="text" id="b340">
-                <field name="TEXT">demo</field>
-              </block>
-            </value>
-          </block>
-        </value>
-        <value name="IF4">
           <block type="logic_compare" id="b346">
             <field name="OP">EQ</field>
             <value name="A">
@@ -1540,19 +1452,6 @@
           </block>
         </statement>
         <statement name="DO3">
-          <block type="procedures_callnoreturn" id="b343">
-            <mutation name="SimulerCommande">
-              <arg name="commande" />
-            </mutation>
-            <field name="PROCNAME">SimulerCommande</field>
-            <value name="ARG0">
-              <block type="lexical_variable_get" id="b342">
-                <field name="VAR">commande</field>
-              </block>
-            </value>
-          </block>
-        </statement>
-        <statement name="DO4">
           <block type="procedures_callnoreturn" id="b349">
             <mutation name="Demander">
               <arg name="ecriture" />
@@ -2178,13 +2077,27 @@
                       </block>
                     </value>
                     <next>
-                      <block type="lexical_variable_set" id="b510">
-                        <field name="VAR">global ecriture</field>
-                        <value name="VALUE">
-                          <block type="logic_boolean" id="b509">
-                            <field name="BOOL">FALSE</field>
+                      <block type="controls_if" id="mqtt-fin-ecriture">
+                        <mutation />
+                        <value name="IF0">
+                          <block type="logic_negate" id="mqtt-libre">
+                            <value name="BOOL">
+                              <block type="lexical_variable_get" id="mqtt-occupe">
+                                <field name="VAR">global occupe</field>
+                              </block>
+                            </value>
                           </block>
                         </value>
+                        <statement name="DO0">
+                          <block type="lexical_variable_set" id="b510">
+                            <field name="VAR">global ecriture</field>
+                            <value name="VALUE">
+                              <block type="logic_boolean" id="b509">
+                                <field name="BOOL">FALSE</field>
+                              </block>
+                            </value>
+                          </block>
+                        </statement>
                       </block>
                     </next>
                   </block>
@@ -2483,20 +2396,56 @@
                                                       </block>
                                                     </value>
                                                     <value name="ADD2">
-                                                      <block type="dictionaries_lookup" id="b572">
-                                                        <value name="DICT">
-                                                          <block type="lexical_variable_get" id="b569">
-                                                            <field name="VAR">appareil</field>
+                                                      <block type="controls_choose" id="carte_etat_b591">
+                                                        <value name="TEST">
+                                                          <block type="dictionaries_lookup" id="carte_etat_b584">
+                                                            <value name="DICT">
+                                                              <block type="lexical_variable_get" id="carte_etat_b581">
+                                                                <field name="VAR">appareil</field>
+                                                              </block>
+                                                            </value>
+                                                            <value name="KEY">
+                                                              <block type="text" id="carte_etat_b583">
+                                                                <field name="TEXT">en_ligne</field>
+                                                              </block>
+                                                            </value>
+                                                            <value name="NOTFOUND">
+                                                              <block type="logic_boolean" id="carte_etat_b582">
+                                                                <field name="BOOL">FALSE</field>
+                                                              </block>
+                                                            </value>
                                                           </block>
                                                         </value>
-                                                        <value name="KEY">
-                                                          <block type="text" id="b571">
-                                                            <field name="TEXT">id</field>
+                                                        <value name="THENRETURN">
+                                                          <block type="procedures_callreturn" id="carte_etat_b589">
+                                                            <mutation name="OnOff">
+                                                              <arg name="valeur" />
+                                                            </mutation>
+                                                            <field name="PROCNAME">OnOff</field>
+                                                            <value name="ARG0">
+                                                              <block type="dictionaries_lookup" id="carte_etat_b588">
+                                                                <value name="DICT">
+                                                                  <block type="lexical_variable_get" id="carte_etat_b585">
+                                                                    <field name="VAR">appareil</field>
+                                                                  </block>
+                                                                </value>
+                                                                <value name="KEY">
+                                                                  <block type="text" id="carte_etat_b587">
+                                                                    <field name="TEXT">relais</field>
+                                                                  </block>
+                                                                </value>
+                                                                <value name="NOTFOUND">
+                                                                  <block type="logic_boolean" id="carte_etat_b586">
+                                                                    <field name="BOOL">FALSE</field>
+                                                                  </block>
+                                                                </value>
+                                                              </block>
+                                                            </value>
                                                           </block>
                                                         </value>
-                                                        <value name="NOTFOUND">
-                                                          <block type="text" id="b570">
-                                                            <field name="TEXT" />
+                                                        <value name="ELSERETURN">
+                                                          <block type="text" id="carte_etat_b590">
+                                                            <field name="TEXT">hors ligne</field>
                                                           </block>
                                                         </value>
                                                       </block>
@@ -2922,64 +2871,40 @@
                                                             </mutation>
                                                             <field name="PROCNAME">AfficherStatut</field>
                                                             <value name="ARG0">
-                                                              <block type="controls_choose" id="b670">
-                                                                <value name="TEST">
-                                                                  <block type="logic_compare" id="b660">
-                                                                    <field name="OP">EQ</field>
-                                                                    <value name="A">
-                                                                      <block type="lexical_variable_get" id="b658">
-                                                                        <field name="VAR">global mode</field>
+                                                              <block type="text_join" id="b669">
+                                                                <mutation items="2" />
+                                                                <value name="ADD0">
+                                                                  <block type="controls_choose" id="b665">
+                                                                    <value name="TEST">
+                                                                      <block type="lexical_variable_get" id="b662">
+                                                                        <field name="VAR">global ecriture</field>
                                                                       </block>
                                                                     </value>
-                                                                    <value name="B">
-                                                                      <block type="text" id="b659">
-                                                                        <field name="TEXT">demo</field>
+                                                                    <value name="THENRETURN">
+                                                                      <block type="text" id="b663">
+                                                                        <field name="TEXT">Commande confirmée · </field>
+                                                                      </block>
+                                                                    </value>
+                                                                    <value name="ELSERETURN">
+                                                                      <block type="text" id="b664">
+                                                                        <field name="TEXT">Connecté · </field>
                                                                       </block>
                                                                     </value>
                                                                   </block>
                                                                 </value>
-                                                                <value name="THENRETURN">
-                                                                  <block type="text" id="b661">
-                                                                    <field name="TEXT">Mode démo · 2 prises simulées</field>
-                                                                  </block>
-                                                                </value>
-                                                                <value name="ELSERETURN">
-                                                                  <block type="text_join" id="b669">
-                                                                    <mutation items="2" />
-                                                                    <value name="ADD0">
-                                                                      <block type="controls_choose" id="b665">
-                                                                        <value name="TEST">
-                                                                          <block type="lexical_variable_get" id="b662">
-                                                                            <field name="VAR">global ecriture</field>
-                                                                          </block>
-                                                                        </value>
-                                                                        <value name="THENRETURN">
-                                                                          <block type="text" id="b663">
-                                                                            <field name="TEXT">Commande confirmée · </field>
-                                                                          </block>
-                                                                        </value>
-                                                                        <value name="ELSERETURN">
-                                                                          <block type="text" id="b664">
-                                                                            <field name="TEXT">Connecté · </field>
-                                                                          </block>
-                                                                        </value>
-                                                                      </block>
-                                                                    </value>
-                                                                    <value name="ADD1">
-                                                                      <block type="component_method" id="b668">
-                                                                        <mutation component_type="Clock" instance_name="Minuteur" is_generic="false" method_name="FormatDateTime" />
+                                                                <value name="ADD1">
+                                                                  <block type="component_method" id="b668">
+                                                                    <mutation component_type="Clock" instance_name="Minuteur" is_generic="false" method_name="FormatDateTime" />
+                                                                    <field name="COMPONENT_SELECTOR">Minuteur</field>
+                                                                    <value name="ARG0">
+                                                                      <block type="component_method" id="b666">
+                                                                        <mutation component_type="Clock" instance_name="Minuteur" is_generic="false" method_name="Now" />
                                                                         <field name="COMPONENT_SELECTOR">Minuteur</field>
-                                                                        <value name="ARG0">
-                                                                          <block type="component_method" id="b666">
-                                                                            <mutation component_type="Clock" instance_name="Minuteur" is_generic="false" method_name="Now" />
-                                                                            <field name="COMPONENT_SELECTOR">Minuteur</field>
-                                                                          </block>
-                                                                        </value>
-                                                                        <value name="ARG1">
-                                                                          <block type="text" id="b667">
-                                                                            <field name="TEXT">HH:mm:ss</field>
-                                                                          </block>
-                                                                        </value>
+                                                                      </block>
+                                                                    </value>
+                                                                    <value name="ARG1">
+                                                                      <block type="text" id="b667">
+                                                                        <field name="TEXT">HH:mm:ss</field>
                                                                       </block>
                                                                     </value>
                                                                   </block>
@@ -3423,25 +3348,9 @@
     <mutation />
     <field name="NAME">AfficherPrises</field>
     <statement name="STACK">
-      <block type="component_set_get" id="b759">
-        <mutation component_type="VerticalArrangement" instance_name="Demo" is_generic="false" property_name="Visible" set_or_get="set" />
-        <field name="COMPONENT_SELECTOR">Demo</field>
-        <field name="PROP">Visible</field>
-        <value name="VALUE">
-          <block type="logic_compare" id="b758">
-            <field name="OP">EQ</field>
-            <value name="A">
-              <block type="lexical_variable_get" id="b756">
-                <field name="VAR">global mode</field>
-              </block>
-            </value>
-            <value name="B">
-              <block type="text" id="b757">
-                <field name="TEXT">demo</field>
-              </block>
-            </value>
-          </block>
-        </value>
+      <block type="procedures_callnoreturn" id="cartes_55">
+        <mutation name="AfficherCartes" />
+        <field name="PROCNAME">AfficherCartes</field>
         <next>
           <block type="component_set_get" id="b770">
             <mutation component_type="Label" instance_name="Resume" is_generic="false" property_name="Text" set_or_get="set" />
@@ -4604,10 +4513,12 @@
       </block>
     </statement>
   </block>
-  <block type="component_event" id="b998" x="3020" y="4163">
-    <mutation component_type="ListPicker" instance_name="Choisir" is_generic="false" event_name="AfterPicking" />
-    <field name="COMPONENT_SELECTOR">Choisir</field>
-    <statement name="DO">
+  <block type="procedures_defnoreturn" id="b998" x="3020" y="4163">
+    <mutation>
+      <arg name="rang" />
+    </mutation>
+    <field name="NAME">SelectionnerPrise</field>
+    <statement name="STACK">
       <block type="controls_if" id="b997">
         <value name="IF0">
           <block type="logic_operation" id="b975">
@@ -4624,10 +4535,8 @@
                   <block type="math_compare" id="b969">
                     <field name="OP">GT</field>
                     <value name="A">
-                      <block type="component_set_get" id="b967">
-                        <mutation component_type="ListPicker" instance_name="Choisir" is_generic="false" property_name="SelectionIndex" set_or_get="get" />
-                        <field name="COMPONENT_SELECTOR">Choisir</field>
-                        <field name="PROP">SelectionIndex</field>
+                      <block type="lexical_variable_get" id="b967">
+                        <field name="VAR">rang</field>
                       </block>
                     </value>
                     <value name="B">
@@ -4643,10 +4552,8 @@
               <block type="math_compare" id="b973">
                 <field name="OP">LTE</field>
                 <value name="A">
-                  <block type="component_set_get" id="b970">
-                    <mutation component_type="ListPicker" instance_name="Choisir" is_generic="false" property_name="SelectionIndex" set_or_get="get" />
-                    <field name="COMPONENT_SELECTOR">Choisir</field>
-                    <field name="PROP">SelectionIndex</field>
+                  <block type="lexical_variable_get" id="b970">
+                    <field name="VAR">rang</field>
                   </block>
                 </value>
                 <value name="B">
@@ -4702,10 +4609,8 @@
                           </block>
                         </value>
                         <value name="NUM">
-                          <block type="component_set_get" id="b982">
-                            <mutation component_type="ListPicker" instance_name="Choisir" is_generic="false" property_name="SelectionIndex" set_or_get="get" />
-                            <field name="COMPONENT_SELECTOR">Choisir</field>
-                            <field name="PROP">SelectionIndex</field>
+                          <block type="lexical_variable_get" id="b982">
+                            <field name="VAR">rang</field>
                           </block>
                         </value>
                       </block>
@@ -4774,6 +4679,23 @@
             </statement>
           </block>
         </statement>
+      </block>
+    </statement>
+  </block>
+  <block type="component_event" id="selection_liste" x="3020" y="4163">
+    <mutation component_type="ListPicker" instance_name="Choisir" is_generic="false" event_name="AfterPicking" />
+    <field name="COMPONENT_SELECTOR">Choisir</field>
+    <statement name="DO">
+      <block type="procedures_callnoreturn" id="selection_depuis_liste">
+        <mutation name="SelectionnerPrise"><arg name="rang" /></mutation>
+        <field name="PROCNAME">SelectionnerPrise</field>
+        <value name="ARG0">
+          <block type="component_set_get" id="selection_rang_liste">
+            <mutation component_type="ListPicker" instance_name="Choisir" is_generic="false" property_name="SelectionIndex" set_or_get="get" />
+            <field name="COMPONENT_SELECTOR">Choisir</field>
+            <field name="PROP">SelectionIndex</field>
+          </block>
+        </value>
       </block>
     </statement>
   </block>
@@ -5752,1264 +5674,6 @@
         </statement>
       </block>
     </statement>
-  </block>
-  <block type="procedures_defnoreturn" id="b1274" x="4010" y="35">
-    <mutation />
-    <field name="NAME">AccueilDemo</field>
-    <statement name="STACK">
-      <block type="procedures_callnoreturn" id="mqtt_84">
-        <mutation name="PontMqtt">
-          <arg name="demande" />
-        </mutation>
-        <field name="PROCNAME">PontMqtt</field>
-        <value name="ARG0">
-          <block type="dictionaries_create_with" id="mqtt_83">
-            <mutation items="1" />
-            <value name="ADD0">
-              <block type="pair" id="mqtt_82">
-                <value name="KEY">
-                  <block type="text" id="mqtt_81">
-                    <field name="TEXT">action</field>
-                  </block>
-                </value>
-                <value name="VALUE">
-                  <block type="text" id="mqtt_80">
-                    <field name="TEXT">deconnexion</field>
-                  </block>
-                </value>
-              </block>
-            </value>
-          </block>
-        </value>
-        <next>
-          <block type="lexical_variable_set" id="b1184">
-            <field name="VAR">global mode</field>
-            <value name="VALUE">
-              <block type="text" id="b1183">
-                <field name="TEXT">demo</field>
-              </block>
-            </value>
-            <next>
-              <block type="component_set_get" id="b1188">
-                <mutation component_type="PasswordTextBox" instance_name="MotDePasse" is_generic="false" property_name="Text" set_or_get="set" />
-                <field name="COMPONENT_SELECTOR">MotDePasse</field>
-                <field name="PROP">Text</field>
-                <value name="VALUE">
-                  <block type="text" id="b1187">
-                    <field name="TEXT" />
-                  </block>
-                </value>
-                <next>
-                  <block type="component_set_get" id="b1192">
-                    <mutation component_type="Clock" instance_name="Minuteur" is_generic="false" property_name="TimerEnabled" set_or_get="set" />
-                    <field name="COMPONENT_SELECTOR">Minuteur</field>
-                    <field name="PROP">TimerEnabled</field>
-                    <value name="VALUE">
-                      <block type="logic_boolean" id="b1191">
-                        <field name="BOOL">FALSE</field>
-                      </block>
-                    </value>
-                    <next>
-                      <block type="component_set_get" id="b1194">
-                        <mutation component_type="VerticalArrangement" instance_name="Reseau" is_generic="false" property_name="Visible" set_or_get="set" />
-                        <field name="COMPONENT_SELECTOR">Reseau</field>
-                        <field name="PROP">Visible</field>
-                        <value name="VALUE">
-                          <block type="logic_boolean" id="b1193">
-                            <field name="BOOL">FALSE</field>
-                          </block>
-                        </value>
-                        <next>
-                          <block type="procedures_callnoreturn" id="b1195">
-                            <mutation name="ReinitialiserVue" />
-                            <field name="PROCNAME">ReinitialiserVue</field>
-                            <next>
-                              <block type="lexical_variable_set" id="b1271">
-                                <field name="VAR">global demoPrises</field>
-                                <value name="VALUE">
-                                  <block type="lists_create_with" id="b1270">
-                                    <mutation items="2" />
-                                    <value name="ADD0">
-                                      <block type="dictionaries_create_with" id="b1232">
-                                        <mutation items="12" />
-                                        <value name="ADD0">
-                                          <block type="pair" id="b1209">
-                                            <value name="KEY">
-                                              <block type="text" id="b1208">
-                                                <field name="TEXT">id</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="text" id="b1196">
-                                                <field name="TEXT">A1B2C301</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD1">
-                                          <block type="pair" id="b1211">
-                                            <value name="KEY">
-                                              <block type="text" id="b1210">
-                                                <field name="TEXT">nom</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="text" id="b1197">
-                                                <field name="TEXT">Prise 1</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD2">
-                                          <block type="pair" id="b1213">
-                                            <value name="KEY">
-                                              <block type="text" id="b1212">
-                                                <field name="TEXT">en_ligne</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="logic_boolean" id="b1198">
-                                                <field name="BOOL">TRUE</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD3">
-                                          <block type="pair" id="b1215">
-                                            <value name="KEY">
-                                              <block type="text" id="b1214">
-                                                <field name="TEXT">relais</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="logic_boolean" id="b1199">
-                                                <field name="BOOL">FALSE</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD4">
-                                          <block type="pair" id="b1217">
-                                            <value name="KEY">
-                                              <block type="text" id="b1216">
-                                                <field name="TEXT">led</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="logic_boolean" id="b1200">
-                                                <field name="BOOL">FALSE</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD5">
-                                          <block type="pair" id="b1219">
-                                            <value name="KEY">
-                                              <block type="text" id="b1218">
-                                                <field name="TEXT">temperature</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="math_number" id="b1201">
-                                                <field name="NUM">22.4</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD6">
-                                          <block type="pair" id="b1221">
-                                            <value name="KEY">
-                                              <block type="text" id="b1220">
-                                                <field name="TEXT">alerte_temperature</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="logic_boolean" id="b1202">
-                                                <field name="BOOL">FALSE</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD7">
-                                          <block type="pair" id="b1223">
-                                            <value name="KEY">
-                                              <block type="text" id="b1222">
-                                                <field name="TEXT">programme</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="logic_boolean" id="b1203">
-                                                <field name="BOOL">FALSE</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD8">
-                                          <block type="pair" id="b1225">
-                                            <value name="KEY">
-                                              <block type="text" id="b1224">
-                                                <field name="TEXT">debut1</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="text" id="b1204">
-                                                <field name="TEXT">08:00</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD9">
-                                          <block type="pair" id="b1227">
-                                            <value name="KEY">
-                                              <block type="text" id="b1226">
-                                                <field name="TEXT">fin1</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="text" id="b1205">
-                                                <field name="TEXT">09:00</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD10">
-                                          <block type="pair" id="b1229">
-                                            <value name="KEY">
-                                              <block type="text" id="b1228">
-                                                <field name="TEXT">debut2</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="text" id="b1206">
-                                                <field name="TEXT">18:00</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD11">
-                                          <block type="pair" id="b1231">
-                                            <value name="KEY">
-                                              <block type="text" id="b1230">
-                                                <field name="TEXT">fin2</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="text" id="b1207">
-                                                <field name="TEXT">22:00</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                      </block>
-                                    </value>
-                                    <value name="ADD1">
-                                      <block type="dictionaries_create_with" id="b1269">
-                                        <mutation items="12" />
-                                        <value name="ADD0">
-                                          <block type="pair" id="b1246">
-                                            <value name="KEY">
-                                              <block type="text" id="b1245">
-                                                <field name="TEXT">id</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="text" id="b1233">
-                                                <field name="TEXT">A1B2C302</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD1">
-                                          <block type="pair" id="b1248">
-                                            <value name="KEY">
-                                              <block type="text" id="b1247">
-                                                <field name="TEXT">nom</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="text" id="b1234">
-                                                <field name="TEXT">Prise 2</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD2">
-                                          <block type="pair" id="b1250">
-                                            <value name="KEY">
-                                              <block type="text" id="b1249">
-                                                <field name="TEXT">en_ligne</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="logic_boolean" id="b1235">
-                                                <field name="BOOL">TRUE</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD3">
-                                          <block type="pair" id="b1252">
-                                            <value name="KEY">
-                                              <block type="text" id="b1251">
-                                                <field name="TEXT">relais</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="logic_boolean" id="b1236">
-                                                <field name="BOOL">TRUE</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD4">
-                                          <block type="pair" id="b1254">
-                                            <value name="KEY">
-                                              <block type="text" id="b1253">
-                                                <field name="TEXT">led</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="logic_boolean" id="b1237">
-                                                <field name="BOOL">TRUE</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD5">
-                                          <block type="pair" id="b1256">
-                                            <value name="KEY">
-                                              <block type="text" id="b1255">
-                                                <field name="TEXT">temperature</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="math_number" id="b1238">
-                                                <field name="NUM">24.1</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD6">
-                                          <block type="pair" id="b1258">
-                                            <value name="KEY">
-                                              <block type="text" id="b1257">
-                                                <field name="TEXT">alerte_temperature</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="logic_boolean" id="b1239">
-                                                <field name="BOOL">FALSE</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD7">
-                                          <block type="pair" id="b1260">
-                                            <value name="KEY">
-                                              <block type="text" id="b1259">
-                                                <field name="TEXT">programme</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="logic_boolean" id="b1240">
-                                                <field name="BOOL">FALSE</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD8">
-                                          <block type="pair" id="b1262">
-                                            <value name="KEY">
-                                              <block type="text" id="b1261">
-                                                <field name="TEXT">debut1</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="text" id="b1241">
-                                                <field name="TEXT">08:00</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD9">
-                                          <block type="pair" id="b1264">
-                                            <value name="KEY">
-                                              <block type="text" id="b1263">
-                                                <field name="TEXT">fin1</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="text" id="b1242">
-                                                <field name="TEXT">09:00</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD10">
-                                          <block type="pair" id="b1266">
-                                            <value name="KEY">
-                                              <block type="text" id="b1265">
-                                                <field name="TEXT">debut2</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="text" id="b1243">
-                                                <field name="TEXT">18:00</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                        <value name="ADD11">
-                                          <block type="pair" id="b1268">
-                                            <value name="KEY">
-                                              <block type="text" id="b1267">
-                                                <field name="TEXT">fin2</field>
-                                              </block>
-                                            </value>
-                                            <value name="VALUE">
-                                              <block type="text" id="b1244">
-                                                <field name="TEXT">22:00</field>
-                                              </block>
-                                            </value>
-                                          </block>
-                                        </value>
-                                      </block>
-                                    </value>
-                                  </block>
-                                </value>
-                                <next>
-                                  <block type="procedures_callnoreturn" id="b1273">
-                                    <mutation name="AppliquerEtat">
-                                      <arg name="nouvellesPrises" />
-                                    </mutation>
-                                    <field name="PROCNAME">AppliquerEtat</field>
-                                    <value name="ARG0">
-                                      <block type="lexical_variable_get" id="b1272">
-                                        <field name="VAR">global demoPrises</field>
-                                      </block>
-                                    </value>
-                                  </block>
-                                </next>
-                              </block>
-                            </next>
-                          </block>
-                        </next>
-                      </block>
-                    </next>
-                  </block>
-                </next>
-              </block>
-            </next>
-          </block>
-        </next>
-      </block>
-    </statement>
-    <comment pinned="false" h="70" w="260">AccueilDemo : retour aucun.</comment>
-  </block>
-  <block type="component_event" id="b1276" x="4010" y="1778">
-    <mutation component_type="Button" instance_name="SimulerBouton" is_generic="false" event_name="Click" />
-    <field name="COMPONENT_SELECTOR">SimulerBouton</field>
-    <statement name="DO">
-      <block type="procedures_callnoreturn" id="b1275">
-        <mutation name="BasculerBoutonDemo" />
-        <field name="PROCNAME">BasculerBoutonDemo</field>
-      </block>
-    </statement>
-  </block>
-  <block type="component_event" id="b1278" x="4010" y="1901">
-    <mutation component_type="Button" instance_name="SimulerAlerte" is_generic="false" event_name="Click" />
-    <field name="COMPONENT_SELECTOR">SimulerAlerte</field>
-    <statement name="DO">
-      <block type="procedures_callnoreturn" id="b1277">
-        <mutation name="TemperatureDemo" />
-        <field name="PROCNAME">TemperatureDemo</field>
-      </block>
-    </statement>
-  </block>
-  <block type="procedures_defnoreturn" id="b1300" x="4010" y="2024">
-    <mutation />
-    <field name="NAME">BasculerBoutonDemo</field>
-    <statement name="STACK">
-      <block type="controls_if" id="b1299">
-        <value name="IF0">
-          <block type="logic_operation" id="b1283">
-            <field name="OP">AND</field>
-            <value name="A">
-              <block type="logic_compare" id="b1281">
-                <field name="OP">EQ</field>
-                <value name="A">
-                  <block type="lexical_variable_get" id="b1279">
-                    <field name="VAR">global mode</field>
-                  </block>
-                </value>
-                <value name="B">
-                  <block type="text" id="b1280">
-                    <field name="TEXT">demo</field>
-                  </block>
-                </value>
-              </block>
-            </value>
-            <value name="B">
-              <block type="procedures_callreturn" id="b1282">
-                <mutation name="PriseDisponible" />
-                <field name="PROCNAME">PriseDisponible</field>
-              </block>
-            </value>
-          </block>
-        </value>
-        <statement name="DO0">
-          <block type="procedures_callnoreturn" id="b1298">
-            <mutation name="Envoyer">
-              <arg name="commande" />
-              <arg name="portee" />
-            </mutation>
-            <field name="PROCNAME">Envoyer</field>
-            <value name="ARG0">
-              <block type="dictionaries_create_with" id="b1296">
-                <mutation items="3" />
-                <value name="ADD0">
-                  <block type="pair" id="b1291">
-                    <value name="KEY">
-                      <block type="text" id="b1290">
-                        <field name="TEXT">action</field>
-                      </block>
-                    </value>
-                    <value name="VALUE">
-                      <block type="text" id="b1288">
-                        <field name="TEXT">relais</field>
-                      </block>
-                    </value>
-                  </block>
-                </value>
-                <value name="ADD1">
-                  <block type="pair" id="b1293">
-                    <value name="KEY">
-                      <block type="text" id="b1292">
-                        <field name="TEXT">id</field>
-                      </block>
-                    </value>
-                    <value name="VALUE">
-                      <block type="lexical_variable_get" id="b1289">
-                        <field name="VAR">global selection</field>
-                      </block>
-                    </value>
-                  </block>
-                </value>
-                <value name="ADD2">
-                  <block type="pair" id="b1295">
-                    <value name="KEY">
-                      <block type="text" id="b1294">
-                        <field name="TEXT">valeur</field>
-                      </block>
-                    </value>
-                    <value name="VALUE">
-                      <block type="logic_negate" id="b1287">
-                        <value name="BOOL">
-                          <block type="procedures_callreturn" id="b1286">
-                            <mutation name="ValeurPrise">
-                              <arg name="cle" />
-                              <arg name="defaut" />
-                            </mutation>
-                            <field name="PROCNAME">ValeurPrise</field>
-                            <value name="ARG0">
-                              <block type="text" id="b1284">
-                                <field name="TEXT">relais</field>
-                              </block>
-                            </value>
-                            <value name="ARG1">
-                              <block type="logic_boolean" id="b1285">
-                                <field name="BOOL">FALSE</field>
-                              </block>
-                            </value>
-                          </block>
-                        </value>
-                      </block>
-                    </value>
-                  </block>
-                </value>
-              </block>
-            </value>
-            <value name="ARG1">
-              <block type="text" id="b1297">
-                <field name="TEXT">prise</field>
-              </block>
-            </value>
-          </block>
-        </statement>
-      </block>
-    </statement>
-    <comment pinned="false" h="70" w="260">BasculerBoutonDemo : retour aucun.</comment>
-  </block>
-  <block type="procedures_defnoreturn" id="b1325" x="4010" y="2507">
-    <mutation />
-    <field name="NAME">TemperatureDemo</field>
-    <statement name="STACK">
-      <block type="controls_if" id="b1324">
-        <value name="IF0">
-          <block type="logic_operation" id="b1305">
-            <field name="OP">AND</field>
-            <value name="A">
-              <block type="logic_compare" id="b1303">
-                <field name="OP">EQ</field>
-                <value name="A">
-                  <block type="lexical_variable_get" id="b1301">
-                    <field name="VAR">global mode</field>
-                  </block>
-                </value>
-                <value name="B">
-                  <block type="text" id="b1302">
-                    <field name="TEXT">demo</field>
-                  </block>
-                </value>
-              </block>
-            </value>
-            <value name="B">
-              <block type="procedures_callreturn" id="b1304">
-                <mutation name="PriseDisponible" />
-                <field name="PROCNAME">PriseDisponible</field>
-              </block>
-            </value>
-          </block>
-        </value>
-        <statement name="DO0">
-          <block type="dictionaries_set_pair" id="b1314">
-            <value name="DICT">
-              <block type="lexical_variable_get" id="b1306">
-                <field name="VAR">global active</field>
-              </block>
-            </value>
-            <value name="KEY">
-              <block type="text" id="b1313">
-                <field name="TEXT">temperature</field>
-              </block>
-            </value>
-            <value name="VALUE">
-              <block type="controls_choose" id="b1312">
-                <value name="TEST">
-                  <block type="procedures_callreturn" id="b1309">
-                    <mutation name="ValeurPrise">
-                      <arg name="cle" />
-                      <arg name="defaut" />
-                    </mutation>
-                    <field name="PROCNAME">ValeurPrise</field>
-                    <value name="ARG0">
-                      <block type="text" id="b1307">
-                        <field name="TEXT">alerte_temperature</field>
-                      </block>
-                    </value>
-                    <value name="ARG1">
-                      <block type="logic_boolean" id="b1308">
-                        <field name="BOOL">FALSE</field>
-                      </block>
-                    </value>
-                  </block>
-                </value>
-                <value name="THENRETURN">
-                  <block type="math_number" id="b1310">
-                    <field name="NUM">23.5</field>
-                  </block>
-                </value>
-                <value name="ELSERETURN">
-                  <block type="math_number" id="b1311">
-                    <field name="NUM">57.8</field>
-                  </block>
-                </value>
-              </block>
-            </value>
-            <next>
-              <block type="dictionaries_set_pair" id="b1321">
-                <value name="DICT">
-                  <block type="lexical_variable_get" id="b1315">
-                    <field name="VAR">global active</field>
-                  </block>
-                </value>
-                <value name="KEY">
-                  <block type="text" id="b1320">
-                    <field name="TEXT">alerte_temperature</field>
-                  </block>
-                </value>
-                <value name="VALUE">
-                  <block type="logic_negate" id="b1319">
-                    <value name="BOOL">
-                      <block type="procedures_callreturn" id="b1318">
-                        <mutation name="ValeurPrise">
-                          <arg name="cle" />
-                          <arg name="defaut" />
-                        </mutation>
-                        <field name="PROCNAME">ValeurPrise</field>
-                        <value name="ARG0">
-                          <block type="text" id="b1316">
-                            <field name="TEXT">alerte_temperature</field>
-                          </block>
-                        </value>
-                        <value name="ARG1">
-                          <block type="logic_boolean" id="b1317">
-                            <field name="BOOL">FALSE</field>
-                          </block>
-                        </value>
-                      </block>
-                    </value>
-                  </block>
-                </value>
-                <next>
-                  <block type="procedures_callnoreturn" id="b1323">
-                    <mutation name="AppliquerEtat">
-                      <arg name="nouvellesPrises" />
-                    </mutation>
-                    <field name="PROCNAME">AppliquerEtat</field>
-                    <value name="ARG0">
-                      <block type="lexical_variable_get" id="b1322">
-                        <field name="VAR">global demoPrises</field>
-                      </block>
-                    </value>
-                  </block>
-                </next>
-              </block>
-            </next>
-          </block>
-        </statement>
-      </block>
-    </statement>
-    <comment pinned="false" h="70" w="260">TemperatureDemo : retour aucun.</comment>
-  </block>
-  <block type="procedures_defnoreturn" id="b1437" x="4010" y="3044">
-    <mutation>
-      <arg name="commande" />
-    </mutation>
-    <field name="NAME">SimulerCommande</field>
-    <statement name="STACK">
-      <block type="controls_if" id="b1434">
-        <mutation elseif="5" />
-        <value name="IF0">
-          <block type="logic_compare" id="b1331">
-            <field name="OP">EQ</field>
-            <value name="A">
-              <block type="dictionaries_lookup" id="b1329">
-                <value name="DICT">
-                  <block type="lexical_variable_get" id="b1326">
-                    <field name="VAR">commande</field>
-                  </block>
-                </value>
-                <value name="KEY">
-                  <block type="text" id="b1328">
-                    <field name="TEXT">action</field>
-                  </block>
-                </value>
-                <value name="NOTFOUND">
-                  <block type="text" id="b1327">
-                    <field name="TEXT" />
-                  </block>
-                </value>
-              </block>
-            </value>
-            <value name="B">
-              <block type="text" id="b1330">
-                <field name="TEXT">led_toutes</field>
-              </block>
-            </value>
-          </block>
-        </value>
-        <value name="IF1">
-          <block type="logic_compare" id="b1346">
-            <field name="OP">EQ</field>
-            <value name="A">
-              <block type="dictionaries_lookup" id="b1344">
-                <value name="DICT">
-                  <block type="lexical_variable_get" id="b1341">
-                    <field name="VAR">commande</field>
-                  </block>
-                </value>
-                <value name="KEY">
-                  <block type="text" id="b1343">
-                    <field name="TEXT">action</field>
-                  </block>
-                </value>
-                <value name="NOTFOUND">
-                  <block type="text" id="b1342">
-                    <field name="TEXT" />
-                  </block>
-                </value>
-              </block>
-            </value>
-            <value name="B">
-              <block type="text" id="b1345">
-                <field name="TEXT">relais</field>
-              </block>
-            </value>
-          </block>
-        </value>
-        <value name="IF2">
-          <block type="logic_compare" id="b1366">
-            <field name="OP">EQ</field>
-            <value name="A">
-              <block type="dictionaries_lookup" id="b1364">
-                <value name="DICT">
-                  <block type="lexical_variable_get" id="b1361">
-                    <field name="VAR">commande</field>
-                  </block>
-                </value>
-                <value name="KEY">
-                  <block type="text" id="b1363">
-                    <field name="TEXT">action</field>
-                  </block>
-                </value>
-                <value name="NOTFOUND">
-                  <block type="text" id="b1362">
-                    <field name="TEXT" />
-                  </block>
-                </value>
-              </block>
-            </value>
-            <value name="B">
-              <block type="text" id="b1365">
-                <field name="TEXT">led</field>
-              </block>
-            </value>
-          </block>
-        </value>
-        <value name="IF3">
-          <block type="logic_compare" id="b1379">
-            <field name="OP">EQ</field>
-            <value name="A">
-              <block type="dictionaries_lookup" id="b1377">
-                <value name="DICT">
-                  <block type="lexical_variable_get" id="b1374">
-                    <field name="VAR">commande</field>
-                  </block>
-                </value>
-                <value name="KEY">
-                  <block type="text" id="b1376">
-                    <field name="TEXT">action</field>
-                  </block>
-                </value>
-                <value name="NOTFOUND">
-                  <block type="text" id="b1375">
-                    <field name="TEXT" />
-                  </block>
-                </value>
-              </block>
-            </value>
-            <value name="B">
-              <block type="text" id="b1378">
-                <field name="TEXT">programme</field>
-              </block>
-            </value>
-          </block>
-        </value>
-        <value name="IF4">
-          <block type="logic_compare" id="b1392">
-            <field name="OP">EQ</field>
-            <value name="A">
-              <block type="dictionaries_lookup" id="b1390">
-                <value name="DICT">
-                  <block type="lexical_variable_get" id="b1387">
-                    <field name="VAR">commande</field>
-                  </block>
-                </value>
-                <value name="KEY">
-                  <block type="text" id="b1389">
-                    <field name="TEXT">action</field>
-                  </block>
-                </value>
-                <value name="NOTFOUND">
-                  <block type="text" id="b1388">
-                    <field name="TEXT" />
-                  </block>
-                </value>
-              </block>
-            </value>
-            <value name="B">
-              <block type="text" id="b1391">
-                <field name="TEXT">nom</field>
-              </block>
-            </value>
-          </block>
-        </value>
-        <value name="IF5">
-          <block type="logic_compare" id="b1405">
-            <field name="OP">EQ</field>
-            <value name="A">
-              <block type="dictionaries_lookup" id="b1403">
-                <value name="DICT">
-                  <block type="lexical_variable_get" id="b1400">
-                    <field name="VAR">commande</field>
-                  </block>
-                </value>
-                <value name="KEY">
-                  <block type="text" id="b1402">
-                    <field name="TEXT">action</field>
-                  </block>
-                </value>
-                <value name="NOTFOUND">
-                  <block type="text" id="b1401">
-                    <field name="TEXT" />
-                  </block>
-                </value>
-              </block>
-            </value>
-            <value name="B">
-              <block type="text" id="b1404">
-                <field name="TEXT">horaires</field>
-              </block>
-            </value>
-          </block>
-        </value>
-        <statement name="DO0">
-          <block type="controls_forEach" id="b1340">
-            <field name="VAR">appareilDemo</field>
-            <value name="LIST">
-              <block type="lexical_variable_get" id="b1332">
-                <field name="VAR">global demoPrises</field>
-              </block>
-            </value>
-            <statement name="DO">
-              <block type="dictionaries_set_pair" id="b1339">
-                <value name="DICT">
-                  <block type="lexical_variable_get" id="b1333">
-                    <field name="VAR">appareilDemo</field>
-                  </block>
-                </value>
-                <value name="KEY">
-                  <block type="text" id="b1338">
-                    <field name="TEXT">led</field>
-                  </block>
-                </value>
-                <value name="VALUE">
-                  <block type="dictionaries_lookup" id="b1337">
-                    <value name="DICT">
-                      <block type="lexical_variable_get" id="b1334">
-                        <field name="VAR">commande</field>
-                      </block>
-                    </value>
-                    <value name="KEY">
-                      <block type="text" id="b1336">
-                        <field name="TEXT">valeur</field>
-                      </block>
-                    </value>
-                    <value name="NOTFOUND">
-                      <block type="logic_boolean" id="b1335">
-                        <field name="BOOL">FALSE</field>
-                      </block>
-                    </value>
-                  </block>
-                </value>
-              </block>
-            </statement>
-          </block>
-        </statement>
-        <statement name="DO1">
-          <block type="dictionaries_set_pair" id="b1353">
-            <value name="DICT">
-              <block type="lexical_variable_get" id="b1347">
-                <field name="VAR">global active</field>
-              </block>
-            </value>
-            <value name="KEY">
-              <block type="text" id="b1352">
-                <field name="TEXT">relais</field>
-              </block>
-            </value>
-            <value name="VALUE">
-              <block type="dictionaries_lookup" id="b1351">
-                <value name="DICT">
-                  <block type="lexical_variable_get" id="b1348">
-                    <field name="VAR">commande</field>
-                  </block>
-                </value>
-                <value name="KEY">
-                  <block type="text" id="b1350">
-                    <field name="TEXT">valeur</field>
-                  </block>
-                </value>
-                <value name="NOTFOUND">
-                  <block type="logic_boolean" id="b1349">
-                    <field name="BOOL">FALSE</field>
-                  </block>
-                </value>
-              </block>
-            </value>
-            <next>
-              <block type="dictionaries_set_pair" id="b1360">
-                <value name="DICT">
-                  <block type="lexical_variable_get" id="b1354">
-                    <field name="VAR">global active</field>
-                  </block>
-                </value>
-                <value name="KEY">
-                  <block type="text" id="b1359">
-                    <field name="TEXT">led</field>
-                  </block>
-                </value>
-                <value name="VALUE">
-                  <block type="dictionaries_lookup" id="b1358">
-                    <value name="DICT">
-                      <block type="lexical_variable_get" id="b1355">
-                        <field name="VAR">commande</field>
-                      </block>
-                    </value>
-                    <value name="KEY">
-                      <block type="text" id="b1357">
-                        <field name="TEXT">valeur</field>
-                      </block>
-                    </value>
-                    <value name="NOTFOUND">
-                      <block type="logic_boolean" id="b1356">
-                        <field name="BOOL">FALSE</field>
-                      </block>
-                    </value>
-                  </block>
-                </value>
-              </block>
-            </next>
-          </block>
-        </statement>
-        <statement name="DO2">
-          <block type="dictionaries_set_pair" id="b1373">
-            <value name="DICT">
-              <block type="lexical_variable_get" id="b1367">
-                <field name="VAR">global active</field>
-              </block>
-            </value>
-            <value name="KEY">
-              <block type="text" id="b1372">
-                <field name="TEXT">led</field>
-              </block>
-            </value>
-            <value name="VALUE">
-              <block type="dictionaries_lookup" id="b1371">
-                <value name="DICT">
-                  <block type="lexical_variable_get" id="b1368">
-                    <field name="VAR">commande</field>
-                  </block>
-                </value>
-                <value name="KEY">
-                  <block type="text" id="b1370">
-                    <field name="TEXT">valeur</field>
-                  </block>
-                </value>
-                <value name="NOTFOUND">
-                  <block type="logic_boolean" id="b1369">
-                    <field name="BOOL">FALSE</field>
-                  </block>
-                </value>
-              </block>
-            </value>
-          </block>
-        </statement>
-        <statement name="DO3">
-          <block type="dictionaries_set_pair" id="b1386">
-            <value name="DICT">
-              <block type="lexical_variable_get" id="b1380">
-                <field name="VAR">global active</field>
-              </block>
-            </value>
-            <value name="KEY">
-              <block type="text" id="b1385">
-                <field name="TEXT">programme</field>
-              </block>
-            </value>
-            <value name="VALUE">
-              <block type="dictionaries_lookup" id="b1384">
-                <value name="DICT">
-                  <block type="lexical_variable_get" id="b1381">
-                    <field name="VAR">commande</field>
-                  </block>
-                </value>
-                <value name="KEY">
-                  <block type="text" id="b1383">
-                    <field name="TEXT">valeur</field>
-                  </block>
-                </value>
-                <value name="NOTFOUND">
-                  <block type="logic_boolean" id="b1382">
-                    <field name="BOOL">FALSE</field>
-                  </block>
-                </value>
-              </block>
-            </value>
-          </block>
-        </statement>
-        <statement name="DO4">
-          <block type="dictionaries_set_pair" id="b1399">
-            <value name="DICT">
-              <block type="lexical_variable_get" id="b1393">
-                <field name="VAR">global active</field>
-              </block>
-            </value>
-            <value name="KEY">
-              <block type="text" id="b1398">
-                <field name="TEXT">nom</field>
-              </block>
-            </value>
-            <value name="VALUE">
-              <block type="dictionaries_lookup" id="b1397">
-                <value name="DICT">
-                  <block type="lexical_variable_get" id="b1394">
-                    <field name="VAR">commande</field>
-                  </block>
-                </value>
-                <value name="KEY">
-                  <block type="text" id="b1396">
-                    <field name="TEXT">nom</field>
-                  </block>
-                </value>
-                <value name="NOTFOUND">
-                  <block type="text" id="b1395">
-                    <field name="TEXT" />
-                  </block>
-                </value>
-              </block>
-            </value>
-          </block>
-        </statement>
-        <statement name="DO5">
-          <block type="dictionaries_set_pair" id="b1412">
-            <value name="DICT">
-              <block type="lexical_variable_get" id="b1406">
-                <field name="VAR">global active</field>
-              </block>
-            </value>
-            <value name="KEY">
-              <block type="text" id="b1411">
-                <field name="TEXT">debut1</field>
-              </block>
-            </value>
-            <value name="VALUE">
-              <block type="dictionaries_lookup" id="b1410">
-                <value name="DICT">
-                  <block type="lexical_variable_get" id="b1407">
-                    <field name="VAR">commande</field>
-                  </block>
-                </value>
-                <value name="KEY">
-                  <block type="text" id="b1409">
-                    <field name="TEXT">debut1</field>
-                  </block>
-                </value>
-                <value name="NOTFOUND">
-                  <block type="text" id="b1408">
-                    <field name="TEXT" />
-                  </block>
-                </value>
-              </block>
-            </value>
-            <next>
-              <block type="dictionaries_set_pair" id="b1419">
-                <value name="DICT">
-                  <block type="lexical_variable_get" id="b1413">
-                    <field name="VAR">global active</field>
-                  </block>
-                </value>
-                <value name="KEY">
-                  <block type="text" id="b1418">
-                    <field name="TEXT">fin1</field>
-                  </block>
-                </value>
-                <value name="VALUE">
-                  <block type="dictionaries_lookup" id="b1417">
-                    <value name="DICT">
-                      <block type="lexical_variable_get" id="b1414">
-                        <field name="VAR">commande</field>
-                      </block>
-                    </value>
-                    <value name="KEY">
-                      <block type="text" id="b1416">
-                        <field name="TEXT">fin1</field>
-                      </block>
-                    </value>
-                    <value name="NOTFOUND">
-                      <block type="text" id="b1415">
-                        <field name="TEXT" />
-                      </block>
-                    </value>
-                  </block>
-                </value>
-                <next>
-                  <block type="dictionaries_set_pair" id="b1426">
-                    <value name="DICT">
-                      <block type="lexical_variable_get" id="b1420">
-                        <field name="VAR">global active</field>
-                      </block>
-                    </value>
-                    <value name="KEY">
-                      <block type="text" id="b1425">
-                        <field name="TEXT">debut2</field>
-                      </block>
-                    </value>
-                    <value name="VALUE">
-                      <block type="dictionaries_lookup" id="b1424">
-                        <value name="DICT">
-                          <block type="lexical_variable_get" id="b1421">
-                            <field name="VAR">commande</field>
-                          </block>
-                        </value>
-                        <value name="KEY">
-                          <block type="text" id="b1423">
-                            <field name="TEXT">debut2</field>
-                          </block>
-                        </value>
-                        <value name="NOTFOUND">
-                          <block type="text" id="b1422">
-                            <field name="TEXT" />
-                          </block>
-                        </value>
-                      </block>
-                    </value>
-                    <next>
-                      <block type="dictionaries_set_pair" id="b1433">
-                        <value name="DICT">
-                          <block type="lexical_variable_get" id="b1427">
-                            <field name="VAR">global active</field>
-                          </block>
-                        </value>
-                        <value name="KEY">
-                          <block type="text" id="b1432">
-                            <field name="TEXT">fin2</field>
-                          </block>
-                        </value>
-                        <value name="VALUE">
-                          <block type="dictionaries_lookup" id="b1431">
-                            <value name="DICT">
-                              <block type="lexical_variable_get" id="b1428">
-                                <field name="VAR">commande</field>
-                              </block>
-                            </value>
-                            <value name="KEY">
-                              <block type="text" id="b1430">
-                                <field name="TEXT">fin2</field>
-                              </block>
-                            </value>
-                            <value name="NOTFOUND">
-                              <block type="text" id="b1429">
-                                <field name="TEXT" />
-                              </block>
-                            </value>
-                          </block>
-                        </value>
-                      </block>
-                    </next>
-                  </block>
-                </next>
-              </block>
-            </next>
-          </block>
-        </statement>
-        <next>
-          <block type="procedures_callnoreturn" id="b1436">
-            <mutation name="AppliquerEtat">
-              <arg name="nouvellesPrises" />
-            </mutation>
-            <field name="PROCNAME">AppliquerEtat</field>
-            <value name="ARG0">
-              <block type="lexical_variable_get" id="b1435">
-                <field name="VAR">global demoPrises</field>
-              </block>
-            </value>
-          </block>
-        </next>
-      </block>
-    </statement>
-    <comment pinned="false" h="70" w="260">SimulerCommande : retour aucun.</comment>
   </block>
   <yacodeblocks ya-version="237" language-version="39" />
   <block type="global_declaration" id="tcp_461" x="2200" y="50">
@@ -8961,39 +7625,19 @@
                   </block>
                 </value>
                 <value name="B">
-                  <block type="logic_operation" id="tcp_417">
-                    <field name="OP">AND</field>
+                  <block type="logic_compare" id="tcp_413">
+                    <field name="OP">EQ</field>
                     <value name="A">
-                      <block type="logic_compare" id="tcp_413">
-                        <field name="OP">EQ</field>
-                        <value name="A">
-                          <block type="lexical_variable_get" id="tcp_411">
-                            <mutation>
-                              <eventparam name="Topic" />
-                            </mutation>
-                            <field name="VAR">Topic</field>
-                          </block>
-                        </value>
-                        <value name="B">
-                          <block type="text" id="tcp_412">
-                            <field name="TEXT">sae301/mobile/etat</field>
-                          </block>
-                        </value>
+                      <block type="lexical_variable_get" id="tcp_411">
+                        <mutation>
+                          <eventparam name="Topic" />
+                        </mutation>
+                        <field name="VAR">Topic</field>
                       </block>
                     </value>
                     <value name="B">
-                      <block type="logic_compare" id="tcp_416">
-                        <field name="OP">EQ</field>
-                        <value name="A">
-                          <block type="lexical_variable_get" id="tcp_414">
-                            <field name="VAR">global mqttExpiration</field>
-                          </block>
-                        </value>
-                        <value name="B">
-                          <block type="math_number" id="tcp_415">
-                            <field name="NUM">0</field>
-                          </block>
-                        </value>
+                      <block type="text" id="tcp_412">
+                        <field name="TEXT">sae301/mobile/etat</field>
                       </block>
                     </value>
                   </block>
@@ -9003,134 +7647,142 @@
           </block>
         </value>
         <statement name="DO0">
-          <block type="lexical_variable_set" id="tcp_421">
-            <field name="VAR">global mqttExpiration</field>
-            <value name="VALUE">
-              <block type="math_number" id="tcp_420">
-                <field name="NUM">0</field>
-              </block>
-            </value>
-            <next>
-              <block type="controls_if" id="tcp_379">
-                <mutation />
-                <value name="IF0">
-                  <block type="logic_compare" id="tcp_380">
+          <block type="controls_if" id="mqtt-retour-prive">
+            <mutation />
+            <value name="IF0">
+              <block type="logic_negate" id="mqtt-topic-non-partage">
+                <value name="BOOL">
+                  <block type="logic_compare" id="tcp_413-shared-check">
                     <field name="OP">EQ</field>
                     <value name="A">
-                      <block type="lexical_variable_get" id="tcp_381">
-                        <field name="VAR">global mode</field>
+                      <block type="lexical_variable_get" id="tcp_411-shared-check">
+                        <mutation>
+                          <eventparam name="Topic" />
+                        </mutation>
+                        <field name="VAR">Topic</field>
                       </block>
                     </value>
                     <value name="B">
-                      <block type="text" id="tcp_382">
-                        <field name="TEXT">reel</field>
+                      <block type="text" id="tcp_412-shared-check">
+                        <field name="TEXT">sae301/mobile/etat</field>
                       </block>
                     </value>
                   </block>
                 </value>
-                <statement name="DO0">
-                  <block type="lexical_variable_set" id="tcp_383">
-                    <field name="VAR">global messageMqtt</field>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="lexical_variable_set" id="tcp_421">
+                <field name="VAR">global mqttExpiration</field>
+                <value name="VALUE">
+                  <block type="math_number" id="tcp_420">
+                    <field name="NUM">0</field>
+                  </block>
+                </value>
+                <next>
+                  <block type="lexical_variable_set" id="tcp_386">
+                    <field name="VAR">global occupe</field>
                     <value name="VALUE">
-                      <block type="component_method" id="tcp_384">
-                        <mutation component_type="Web" instance_name="Decodeur" is_generic="false" method_name="JsonTextDecodeWithDictionaries" />
-                        <field name="COMPONENT_SELECTOR">Decodeur</field>
-                        <value name="ARG0">
-                          <block type="lexical_variable_get" id="tcp_385">
-                            <field name="VAR">Message</field>
-                            <mutation>
-                              <eventparam name="Message" />
-                            </mutation>
+                      <block type="logic_boolean" id="tcp_387">
+                        <field name="BOOL">FALSE</field>
+                      </block>
+                    </value>
+                  </block>
+                </next>
+              </block>
+            </statement>
+            <next>
+              <block type="lexical_variable_set" id="tcp_383">
+                <field name="VAR">global messageMqtt</field>
+                <value name="VALUE">
+                  <block type="component_method" id="tcp_384">
+                    <mutation component_type="Web" instance_name="Decodeur" is_generic="false" method_name="JsonTextDecodeWithDictionaries" />
+                    <field name="COMPONENT_SELECTOR">Decodeur</field>
+                    <value name="ARG0">
+                      <block type="lexical_variable_get" id="tcp_385">
+                        <field name="VAR">Message</field>
+                        <mutation>
+                          <eventparam name="Message" />
+                        </mutation>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <next>
+                  <block type="controls_if" id="tcp_388">
+                    <mutation else="1" />
+                    <value name="IF0">
+                      <block type="logic_compare" id="tcp_389">
+                        <field name="OP">EQ</field>
+                        <value name="A">
+                          <block type="dictionaries_lookup" id="tcp_390">
+                            <value name="DICT">
+                              <block type="lexical_variable_get" id="tcp_391">
+                                <field name="VAR">global messageMqtt</field>
+                              </block>
+                            </value>
+                            <value name="KEY">
+                              <block type="text" id="tcp_392">
+                                <field name="TEXT">erreur</field>
+                              </block>
+                            </value>
+                            <value name="NOTFOUND">
+                              <block type="text" id="tcp_393">
+                                <field name="TEXT" />
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="text" id="tcp_394">
+                            <field name="TEXT" />
                           </block>
                         </value>
                       </block>
                     </value>
-                    <next>
-                      <block type="lexical_variable_set" id="tcp_386">
-                        <field name="VAR">global occupe</field>
-                        <value name="VALUE">
-                          <block type="logic_boolean" id="tcp_387">
-                            <field name="BOOL">FALSE</field>
+                    <statement name="DO0">
+                      <block type="procedures_callnoreturn" id="tcp_395">
+                        <mutation name="RecevoirEtat">
+                          <arg name="document" />
+                        </mutation>
+                        <field name="PROCNAME">RecevoirEtat</field>
+                        <value name="ARG0">
+                          <block type="lexical_variable_get" id="tcp_396">
+                            <field name="VAR">global messageMqtt</field>
                           </block>
                         </value>
-                        <next>
-                          <block type="controls_if" id="tcp_388">
-                            <mutation else="1" />
-                            <value name="IF0">
-                              <block type="logic_compare" id="tcp_389">
-                                <field name="OP">EQ</field>
-                                <value name="A">
-                                  <block type="dictionaries_lookup" id="tcp_390">
-                                    <value name="DICT">
-                                      <block type="lexical_variable_get" id="tcp_391">
-                                        <field name="VAR">global messageMqtt</field>
-                                      </block>
-                                    </value>
-                                    <value name="KEY">
-                                      <block type="text" id="tcp_392">
-                                        <field name="TEXT">erreur</field>
-                                      </block>
-                                    </value>
-                                    <value name="NOTFOUND">
-                                      <block type="text" id="tcp_393">
-                                        <field name="TEXT" />
-                                      </block>
-                                    </value>
-                                  </block>
-                                </value>
-                                <value name="B">
-                                  <block type="text" id="tcp_394">
-                                    <field name="TEXT" />
-                                  </block>
-                                </value>
+                      </block>
+                    </statement>
+                    <statement name="ELSE">
+                      <block type="procedures_callnoreturn" id="tcp_397">
+                        <mutation name="Echec">
+                          <arg name="message" />
+                        </mutation>
+                        <field name="PROCNAME">Echec</field>
+                        <value name="ARG0">
+                          <block type="dictionaries_lookup" id="tcp_398">
+                            <value name="DICT">
+                              <block type="lexical_variable_get" id="tcp_399">
+                                <field name="VAR">global messageMqtt</field>
                               </block>
                             </value>
-                            <statement name="DO0">
-                              <block type="procedures_callnoreturn" id="tcp_395">
-                                <mutation name="RecevoirEtat">
-                                  <arg name="document" />
-                                </mutation>
-                                <field name="PROCNAME">RecevoirEtat</field>
-                                <value name="ARG0">
-                                  <block type="lexical_variable_get" id="tcp_396">
-                                    <field name="VAR">global messageMqtt</field>
-                                  </block>
-                                </value>
+                            <value name="KEY">
+                              <block type="text" id="tcp_400">
+                                <field name="TEXT">erreur</field>
                               </block>
-                            </statement>
-                            <statement name="ELSE">
-                              <block type="procedures_callnoreturn" id="tcp_397">
-                                <mutation name="Echec">
-                                  <arg name="message" />
-                                </mutation>
-                                <field name="PROCNAME">Echec</field>
-                                <value name="ARG0">
-                                  <block type="dictionaries_lookup" id="tcp_398">
-                                    <value name="DICT">
-                                      <block type="lexical_variable_get" id="tcp_399">
-                                        <field name="VAR">global messageMqtt</field>
-                                      </block>
-                                    </value>
-                                    <value name="KEY">
-                                      <block type="text" id="tcp_400">
-                                        <field name="TEXT">erreur</field>
-                                      </block>
-                                    </value>
-                                    <value name="NOTFOUND">
-                                      <block type="text" id="tcp_401">
-                                        <field name="TEXT" />
-                                      </block>
-                                    </value>
-                                  </block>
-                                </value>
+                            </value>
+                            <value name="NOTFOUND">
+                              <block type="text" id="tcp_401">
+                                <field name="TEXT" />
                               </block>
-                            </statement>
+                            </value>
                           </block>
-                        </next>
+                        </value>
                       </block>
-                    </next>
+                    </statement>
                   </block>
-                </statement>
+
+                </next>
               </block>
             </next>
           </block>
@@ -9313,6 +7965,280 @@
             </statement>
           </block>
         </statement>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="cartes_1" x="3020" y="4700">
+    <mutation />
+    <field name="NAME">AfficherCartes</field>
+    <statement name="STACK">
+      <block type="component_set_get" id="cartes_19">
+        <mutation component_type="Button" instance_name="CartePrise1" is_generic="false" property_name="Enabled" set_or_get="set" />
+        <field name="COMPONENT_SELECTOR">CartePrise1</field>
+        <field name="PROP">Enabled</field>
+        <value name="VALUE">
+          <block type="logic_operation" id="cartes_17">
+            <field name="OP">AND</field>
+            <value name="A">
+              <block type="lexical_variable_get" id="cartes_18">
+                <field name="VAR">global donneesValides</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="math_compare" id="cartes_15">
+                <field name="OP">GTE</field>
+                <value name="A">
+                  <block type="lists_length" id="cartes_13">
+                    <value name="LIST">
+                      <block type="lexical_variable_get" id="cartes_14">
+                        <field name="VAR">global libelles</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="math_number" id="cartes_16">
+                    <field name="NUM">1</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="component_set_get" id="cartes_20">
+            <mutation component_type="Button" instance_name="CartePrise1" is_generic="false" property_name="Text" set_or_get="set" />
+            <field name="COMPONENT_SELECTOR">CartePrise1</field>
+            <field name="PROP">Text</field>
+            <value name="VALUE">
+              <block type="controls_choose" id="cartes_2">
+                <value name="TEST">
+                  <block type="logic_operation" id="cartes_7">
+                    <field name="OP">AND</field>
+                    <value name="A">
+                      <block type="lexical_variable_get" id="cartes_8">
+                        <field name="VAR">global donneesValides</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="math_compare" id="cartes_5">
+                        <field name="OP">GTE</field>
+                        <value name="A">
+                          <block type="lists_length" id="cartes_3">
+                            <value name="LIST">
+                              <block type="lexical_variable_get" id="cartes_4">
+                                <field name="VAR">global libelles</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="math_number" id="cartes_6">
+                            <field name="NUM">1</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="THENRETURN">
+                  <block type="lists_select_item" id="cartes_9">
+                    <value name="LIST">
+                      <block type="lexical_variable_get" id="cartes_10">
+                        <field name="VAR">global libelles</field>
+                      </block>
+                    </value>
+                    <value name="NUM">
+                      <block type="math_number" id="cartes_11">
+                        <field name="NUM">1</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="ELSERETURN">
+                  <block type="text" id="cartes_12">
+                    <field name="TEXT">Prise 1 · en attente</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <next>
+              <block type="component_set_get" id="cartes_43">
+                <mutation component_type="Button" instance_name="CartePrise2" is_generic="false" property_name="Enabled" set_or_get="set" />
+                <field name="COMPONENT_SELECTOR">CartePrise2</field>
+                <field name="PROP">Enabled</field>
+                <value name="VALUE">
+                  <block type="logic_operation" id="cartes_41">
+                    <field name="OP">AND</field>
+                    <value name="A">
+                      <block type="lexical_variable_get" id="cartes_42">
+                        <field name="VAR">global donneesValides</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="math_compare" id="cartes_39">
+                        <field name="OP">GTE</field>
+                        <value name="A">
+                          <block type="lists_length" id="cartes_37">
+                            <value name="LIST">
+                              <block type="lexical_variable_get" id="cartes_38">
+                                <field name="VAR">global libelles</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="math_number" id="cartes_40">
+                            <field name="NUM">2</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <next>
+                  <block type="component_set_get" id="cartes_44">
+                    <mutation component_type="Button" instance_name="CartePrise2" is_generic="false" property_name="Text" set_or_get="set" />
+                    <field name="COMPONENT_SELECTOR">CartePrise2</field>
+                    <field name="PROP">Text</field>
+                    <value name="VALUE">
+                      <block type="controls_choose" id="cartes_26">
+                        <value name="TEST">
+                          <block type="logic_operation" id="cartes_31">
+                            <field name="OP">AND</field>
+                            <value name="A">
+                              <block type="lexical_variable_get" id="cartes_32">
+                                <field name="VAR">global donneesValides</field>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="math_compare" id="cartes_29">
+                                <field name="OP">GTE</field>
+                                <value name="A">
+                                  <block type="lists_length" id="cartes_27">
+                                    <value name="LIST">
+                                      <block type="lexical_variable_get" id="cartes_28">
+                                        <field name="VAR">global libelles</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="math_number" id="cartes_30">
+                                    <field name="NUM">2</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="THENRETURN">
+                          <block type="lists_select_item" id="cartes_33">
+                            <value name="LIST">
+                              <block type="lexical_variable_get" id="cartes_34">
+                                <field name="VAR">global libelles</field>
+                              </block>
+                            </value>
+                            <value name="NUM">
+                              <block type="math_number" id="cartes_35">
+                                <field name="NUM">2</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="ELSERETURN">
+                          <block type="text" id="cartes_36">
+                            <field name="TEXT">Prise 2 · en attente</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="component_set_get" id="cartes_54">
+                        <mutation component_type="ListPicker" instance_name="Choisir" is_generic="false" property_name="Visible" set_or_get="set" />
+                        <field name="COMPONENT_SELECTOR">Choisir</field>
+                        <field name="PROP">Visible</field>
+                        <value name="VALUE">
+                          <block type="math_compare" id="cartes_52">
+                            <field name="OP">GT</field>
+                            <value name="A">
+                              <block type="lists_length" id="cartes_50">
+                                <value name="LIST">
+                                  <block type="lexical_variable_get" id="cartes_51">
+                                    <field name="VAR">global libelles</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="math_number" id="cartes_53">
+                                <field name="NUM">2</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="component_event" id="cartes_21" x="3020" y="5120">
+    <mutation component_type="Button" instance_name="CartePrise1" is_generic="false" event_name="Click" />
+    <field name="COMPONENT_SELECTOR">CartePrise1</field>
+    <statement name="DO">
+      <block type="lexical_variable_set" id="cartes_22">
+        <field name="VAR">global idsChoix</field>
+        <value name="VALUE">
+          <block type="lexical_variable_get" id="cartes_23">
+            <field name="VAR">global ids</field>
+          </block>
+        </value>
+        <next>
+          <block type="procedures_callnoreturn" id="cartes_25">
+            <mutation name="SelectionnerPrise">
+              <arg name="rang" />
+            </mutation>
+            <field name="PROCNAME">SelectionnerPrise</field>
+            <value name="ARG0">
+              <block type="math_number" id="cartes_24">
+                <field name="NUM">1</field>
+              </block>
+            </value>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="component_event" id="cartes_45" x="3020" y="5340">
+    <mutation component_type="Button" instance_name="CartePrise2" is_generic="false" event_name="Click" />
+    <field name="COMPONENT_SELECTOR">CartePrise2</field>
+    <statement name="DO">
+      <block type="lexical_variable_set" id="cartes_46">
+        <field name="VAR">global idsChoix</field>
+        <value name="VALUE">
+          <block type="lexical_variable_get" id="cartes_47">
+            <field name="VAR">global ids</field>
+          </block>
+        </value>
+        <next>
+          <block type="procedures_callnoreturn" id="cartes_49">
+            <mutation name="SelectionnerPrise">
+              <arg name="rang" />
+            </mutation>
+            <field name="PROCNAME">SelectionnerPrise</field>
+            <value name="ARG0">
+              <block type="math_number" id="cartes_48">
+                <field name="NUM">2</field>
+              </block>
+            </value>
+          </block>
+        </next>
       </block>
     </statement>
   </block>

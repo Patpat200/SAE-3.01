@@ -11,7 +11,7 @@ flowchart LR
     IOT["run_iot : MQTT et horaires"] <--> DB
     IOT <--> BROKER["Mosquitto privé"]
     BROKER <--> PRISES["Prises ESP8266"]
-    MOBILE["App Inventor : MQTT sur WebSocket"] <--> BROKER
+    MOBILE["App Inventor : MQTT/TCP"] <--> BROKER
     ALERTES["run_alertes : mail et SMS"] <--> DB
 ```
 

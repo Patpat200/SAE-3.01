@@ -67,7 +67,7 @@ class BaseTest(TestCase):
 
     def prise(self, identifiant="A1B2C301", **valeurs) -> Prise:
         """Crée une prise joignable pour le test."""
-        return Prise.objects.create(id=identifiant, nom="Lampe", connectee=True,
+        return Prise.objects.create(id=identifiant, identifiant_mqtt=identifiant, nom="Lampe", connectee=True,
             derniere_vue=timezone.now(), **valeurs)
 
     def message(self, prise, sequence=1, **valeurs) -> dict:
@@ -447,6 +447,72 @@ class MobileTests(BaseTest):
         distribuer_commandes(transport)
         publier_mobile(transport)
         self.assertIn("erreur", transport.topics[-1][1])
+
+    def test_identifiant_mqtt_modifiable_sans_changer_la_fiche(self) -> None:
+        prise = self.prise()
+        self.plages(prise)
+        self.client.force_login(self.utilisateur)
+        reponse = self.client.post(f"/admin/app/prise/{prise.pk}/change/", {
+            "nom": "Bureau", "identifiant_mqtt": "104BB88E", "active": "on",
+            "plages-TOTAL_FORMS": "2", "plages-INITIAL_FORMS": "2",
+            "plages-MIN_NUM_FORMS": "0", "plages-MAX_NUM_FORMS": "2",
+            **{
+                f"plages-{index}-{champ}": valeur
+                for index, plage in enumerate(prise.plages.all())
+                for champ, valeur in {
+                    "id": plage.pk, "prise": prise.pk, "numero": plage.numero,
+                    "debut": plage.debut, "fin": plage.fin,
+                }.items()
+            },
+        })
+        self.assertEqual(reponse.status_code, 302)
+        prise.refresh_from_db()
+        self.assertEqual(prise.nom, "Bureau")
+        self.assertEqual(prise.identifiant_mqtt, "104BB88E")
+        self.assertEqual(prise.plages.count(), 2)
+        self.assertFalse(prise.en_ligne)
+        self.assertFalse(recevoir_etat(prise.pk, self.message(prise)))
+        self.assertTrue(recevoir_etat("104BB88E", self.message(prise, id="104BB88E")))
+
+        transport = TransportTest()
+        recevoir_commande_mobile(transport, "telephone", {"action": "relais", "id": prise.pk, "valeur": True})
+        distribuer_commandes(transport)
+        self.assertEqual(transport.publications[0][0], "104BB88E")
+
+    def test_synchronisation_site_et_mobile(self) -> None:
+        prise = self.prise(relais=True)
+        transport = TransportTest()
+        self.client.force_login(self.utilisateur)
+
+        def confirmer(sequence):
+            distribuer_commandes(transport)
+            identifiant, commande = transport.publications[-1]
+            etat = self.message(
+                prise, sequence=sequence, relais=commande["valeur"],
+                origine="commande", commande_id=commande["commande_id"],
+            )
+            transport.messages.append((
+                f"sae301/prises/{identifiant}/etat", json.dumps(etat).encode(), False,
+            ))
+            traiter_messages(transport)
+            publier_mobile(transport)
+
+        with patch("app.services.prises.time.sleep", side_effect=lambda _: confirmer(1)):
+            self.client.post("/", {"action": "relais", "id": prise.pk, "valeur": "false"})
+        topic, etat, retained = transport.topics[-1]
+        self.assertEqual(topic, "sae301/mobile/etat")
+        self.assertTrue(retained)
+        self.assertFalse(etat["prises"][0]["relais"])
+
+        for sequence, valeur in ((2, True), (3, False)):
+            commande = {"action": "relais", "id": prise.pk, "valeur": valeur}
+            transport.messages.append((
+                "sae301/mobile/telephone/commande", json.dumps(commande).encode(), False,
+            ))
+            traiter_messages(transport)
+            confirmer(sequence)
+            self.assertEqual(transport.topics[-1][0], "sae301/mobile/telephone/retour")
+            self.assertEqual(self.client.get("/etats/").json()["prises"][0]["relais"], valeur)
 
     def test_diffusion_uniquement_si_etat_change(self) -> None:
         """Le serveur publie les changements et conserve le dernier état sur le broker."""

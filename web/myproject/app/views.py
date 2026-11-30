@@ -19,6 +19,8 @@ def etats_prises(request: HttpRequest) -> JsonResponse:
     return JsonResponse({"prises": [
         {
             "id": prise.pk,
+            "nom": prise.nom,
+            "identifiant_mqtt": prise.identifiant_mqtt,
             "en_ligne": prise.en_ligne,
             "relais": prise.relais,
             "led": prise.led,

@@ -20,6 +20,11 @@ class Prise(models.Model):
     """Configuration d'une prise et dernier état reçu par MQTT."""
     id = models.CharField(primary_key=True, max_length=8, default=nouvel_identifiant,
                           validators=[RegexValidator(r"\A[0-9A-F]{8}\Z")], editable=False)
+    identifiant_mqtt = models.CharField(
+        "identifiant MQTT", max_length=8, unique=True, null=True, blank=True,
+        validators=[RegexValidator(r"\A[0-9A-F]{8}\Z")],
+        help_text="Identifiant à huit caractères utilisé dans le topic de la prise.",
+    )
     nom = models.CharField(max_length=80, default="Nouvelle prise")
     active = models.BooleanField(default=True)
     relais = models.BooleanField(default=False)
@@ -45,7 +50,7 @@ class Prise(models.Model):
     @property
     def en_ligne(self) -> bool:
         """Indique si la prise a envoyé un état dans les trente dernières secondes."""
-        if not self.active or not self.connectee or self.derniere_vue is None:
+        if not self.active or not self.identifiant_mqtt or not self.connectee or self.derniere_vue is None:
             return False
         limite = timezone.now() - timedelta(seconds=settings.IOT_OFFLINE_SECONDS)
         return self.derniere_vue >= limite

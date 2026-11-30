@@ -15,8 +15,11 @@
 <div class="prises">
 {% for prise in prises %}
 <section data-prise-id="{{ prise.id }}">
-  <h2>{{ prise.nom }}</h2>
-  <p>{{ prise.id }} · <strong data-connection>{% if prise.en_ligne %}En ligne{% else %}Hors ligne{% endif %}</strong></p>
+  <h2 data-nom>{{ prise.nom }}</h2>
+  <p><span data-mqtt-id>{{ prise.identifiant_mqtt|default:"Identifiant MQTT à configurer" }}</span> · <strong data-connection>{% if prise.en_ligne %}En ligne{% else %}Hors ligne{% endif %}</strong></p>
+  {% if request.user.is_staff and perms.app.change_prise %}
+  <p><a href="{% url 'admin:app_prise_change' prise.pk %}">Configurer l’identifiant MQTT</a></p>
+  {% endif %}
   <div class="prise-status {% if not prise.en_ligne %}is-unknown{% elif prise.relais %}is-on{% else %}is-off{% endif %}" data-status>
     <span class="power-indicator" aria-hidden="true"></span>
     <div><strong class="power-state" data-power role="status">{% if not prise.en_ligne %}ÉTAT INCONNU{% elif prise.relais %}ALLUMÉE{% else %}ÉTEINTE{% endif %}</strong>

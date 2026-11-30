@@ -88,7 +88,7 @@ def preparer_commande(donnees: dict) -> list[Commande]:
     if action in ("relais", "led", "led_toutes", "programme") and type(donnees.get("valeur")) is not bool:
         raise ValueError("La valeur doit être un booléen.")
     if action == "led_toutes":
-        prises = list(Prise.objects.filter(active=True))
+        prises = list(Prise.objects.filter(active=True, identifiant_mqtt__isnull=False))
         if not prises:
             raise ValueError("Aucune prise enregistrée.")
         return creer_commandes(prises, "led", donnees["valeur"])

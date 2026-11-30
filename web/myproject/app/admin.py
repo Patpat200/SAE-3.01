@@ -15,12 +15,33 @@ class PlageInline(admin.TabularInline):
 @admin.register(Prise)
 class PriseAdmin(admin.ModelAdmin):
     """Configuration des prises et consultation de leur dernier état."""
-    list_display = ["id", "nom", "active", "en_ligne", "relais", "temperature", "programme", "alerte_temperature"]
+    list_display = ["nom", "identifiant_mqtt", "active", "en_ligne", "relais", "temperature", "programme", "alerte_temperature"]
     list_filter = ["active", "programme", "alerte_temperature"]
-    search_fields = ["id", "nom"]
+    search_fields = ["id", "identifiant_mqtt", "nom"]
     readonly_fields = ["id", "relais", "led", "temperature", "alerte_temperature", "programme", "connectee", "derniere_vue",
                        "boot_id", "sequence", "programme_cible", "creee_le"]
     inlines = [PlageInline]
+
+    def save_model(self, request, obj, form, change) -> None:
+        if not change:
+            super().save_model(request, obj, form, change)
+            return
+        champs = set(form.changed_data)
+        if "identifiant_mqtt" in champs:
+            obj.connectee = False
+            obj.derniere_vue = None
+            obj.boot_id = ""
+            obj.sequence = None
+            obj.relais = False
+            obj.led = False
+            obj.temperature = None
+            obj.alerte_temperature = False
+            obj.programme_cible = None
+            champs.update(("connectee", "derniere_vue", "boot_id", "sequence", "relais", "led",
+                           "temperature", "alerte_temperature", "programme_cible"))
+            obj.commandes.filter(statut__in=["attente", "envoyee"]).update(statut="echec")
+        if champs:
+            obj.save(update_fields=champs)
 
     def save_related(self, request, form, formsets, change) -> None:
         """Recalcule le programme après une modification de ses plages."""

@@ -49,8 +49,8 @@ INSTALLED_APPS = [
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
-    'django.contrib.staticfiles',
     'app',
+    'django.contrib.staticfiles',
 ]
 
 MIDDLEWARE = [
@@ -169,8 +169,8 @@ if os.environ.get('DJANGO_TRUST_PROXY', '0') == '1':
 IOT_COMMAND_TIMEOUT = 3
 IOT_OFFLINE_SECONDS = 30
 IOT_TEMPERATURE_HYSTERESIS = 2
-MQTT_HOST = os.environ.get('MQTT_HOST', '127.0.0.1')
-MQTT_PORT = int(os.environ.get('MQTT_PORT', '1883'))
+MQTT_HOST = os.environ.get('MQTT_HOST', '130.61.213.241')
+MQTT_PORT = int(os.environ.get('MQTT_PORT', '20082'))
 MQTT_USERNAME = os.environ.get('MQTT_USERNAME', '')
 MQTT_PASSWORD = os.environ.get('MQTT_PASSWORD', '')
 MQTT_CA_FILE = os.environ.get('MQTT_CA_FILE', '')

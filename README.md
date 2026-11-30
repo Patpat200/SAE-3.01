@@ -17,8 +17,8 @@ Raspberry Pi par MQTT, avec Django pour les pages et formulaires. Le
 
 Le serveur contient le tableau de bord et les formulaires, sans API HTTP.
 `manage.py run_iot` traite MQTT et les horaires ; `manage.py run_alertes`
-envoie les alertes facultatives. L'application Android conserve son mode démo
-et utilise MQTT sur WebSocket en mode réel.
+envoie les alertes facultatives. L'application Android utilise MQTT/TCP
+sur le broker 130.61.213.241:20082.
 
 ## Lancer Django après un clone
 
@@ -44,6 +44,8 @@ cd web/myproject
 ..\..\.venv\Scripts\python.exe manage.py migrate
 ..\..\.venv\Scripts\python.exe manage.py runserver
 ```
+
+`runserver` démarre le serveur web et le service MQTT de développement.
 
 Ouvre <http://127.0.0.1:8000/>. L’administration est sur
 <http://127.0.0.1:8000/admin/>. Pour y accéder, crée un compte avec

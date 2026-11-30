@@ -16,19 +16,27 @@ class Command(BaseCommand):
     help = "Recevoir les états MQTT et exécuter les horaires."
 
     def handle(self, *args, **options) -> None:
-        """Lance un seul service IoT jusqu'à Ctrl+C ou une erreur."""
+        """Lance le service IoT et réessaie après une coupure MQTT."""
         Prise.objects.update(connectee=False, programme_cible=None)
         transport = TransportMQTT()
         try:
-            transport.connecter()
             self.stdout.write("Service MQTT démarré. Ctrl+C pour arrêter.")
             while True:
-                transport.poll()
-                traiter_messages(transport)
-                appliquer_horaires()
-                distribuer_commandes(transport)
-                publier_mobile(transport)
-                time.sleep(0.1)
+                try:
+                    transport.connecter()
+                    while True:
+                        transport.poll()
+                        traiter_messages(transport)
+                        appliquer_horaires()
+                        distribuer_commandes(transport)
+                        publier_mobile(transport)
+                        time.sleep(0.1)
+                except OSError as erreur:
+                    transport.fermer()
+                    transport.messages.clear()
+                    Prise.objects.update(connectee=False, programme_cible=None)
+                    self.stderr.write(f"MQTT : {erreur}. Nouvelle tentative dans 5 secondes.")
+                    time.sleep(5)
         except KeyboardInterrupt:
             self.stdout.write("Arrêt du service MQTT.")
         finally:

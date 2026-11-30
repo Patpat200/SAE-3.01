@@ -17,9 +17,11 @@ cd web/myproject
 ../../.venv/bin/python manage.py runserver
 ```
 
-Ouvrir <http://127.0.0.1:8000/> et se connecter. Dans `/admin/`, ajouter les
-prises et noter leurs identifiants de huit caractères. Reporter ces
-identifiants dans le firmware pour utiliser les [topics MQTT](protocoles.md).
+Ouvrir <http://127.0.0.1:8000/> et se connecter. Dans **Administration → Prises**,
+renseigner le nom et l’identifiant MQTT de chaque prise. L’identifiant doit
+correspondre aux huit caractères utilisés par son firmware dans le
+[topic MQTT](protocoles.md). La première prise utilise `104BB88E`. La fiche
+Prise 2 est à renseigner avec l’identifiant de son matériel.
 Le site permet de commander les relais et les LED, renommer les prises et
 régler deux plages quotidiennes. Le lien « Actualiser les états » recharge
 les dernières valeurs reçues. Une prise reste hors ligne tant qu'elle n'a
@@ -32,30 +34,30 @@ et `app.change_prise` pour commander. Le superutilisateur a déjà ces droits.
 
 Configurer les variables de [web/.env.example](../web/.env.example) dans le
 shell. Ce fichier sert d'exemple et n'est pas chargé automatiquement.
-Dans un autre terminal, depuis la racine :
+En développement, `manage.py runserver` démarre le service MQTT avec le site.
+Un arrêt avec Ctrl+C arrête les deux. Pour utiliser un service MQTT déjà lancé,
+démarrer le site avec `manage.py runserver --sans-iot`. En déploiement,
+`manage.py run_iot` reste la commande du service systemd.
 
-```sh
-export MQTT_HOST=192.168.1.50
-export MQTT_USERNAME=sae301-pi
-# Définir aussi MQTT_PASSWORD.
-cd web/myproject
-../../.venv/bin/python manage.py run_iot
-```
+Django et l'application mobile utilisent par défaut `mqtt://130.61.213.241:20082`.
+Si un fichier d'environnement redéfinit `MQTT_HOST` ou `MQTT_PORT`, vérifier
+qu'il indique le même broker que le téléphone. Le site et `run_iot` doivent
+aussi utiliser la même base Django (`DJANGO_DB_PATH`).
 
 Lancer une seule instance. La boucle lit MQTT, applique les horaires et
-publie les commandes en attente. Une erreur réseau ou de base peut arrêter
-le programme ; le service systemd fourni le redémarre. Il n'y a pas de
-verrou de processus ou de reconnexion automatique dans le code Python.
+publie les commandes en attente. En cas de coupure MQTT, le service indique
+l’erreur dans le terminal et retente la connexion après cinq secondes.
+Le service systemd fourni redémarre aussi le processus après un arrêt inattendu.
 
 Les états affichés viennent des prises. Une commande attend leur réponse
 pendant trois secondes. Les plages utilisent l'heure de Paris et peuvent
 passer par minuit. Une commande manuelle reste effective jusqu'à la
 prochaine transition programmée.
 
-## Broker et application mobile
+## Broker local facultatif
 
-Les exemples [Mosquitto](mosquitto.conf) et [ACL](mosquitto.acl) prévoient deux
-listeners : TCP 1883 pour le Pi et les prises, WebSocket 9001 pour App Inventor.
+Les exemples [Mosquitto](mosquitto.conf) et [ACL](mosquitto.acl) permettent
+d'utiliser un broker privé en MQTT/TCP sur le port 1883.
 Depuis la racine du dépôt, sur le Pi avec Mosquitto installé :
 
 ```sh
@@ -77,10 +79,8 @@ demandes et à lire les états ; seul le Pi publie les commandes matérielles.
 Ces comptes sont communs au groupe de TP.
 
 Importer le [projet App Inventor](../app/README-APP.md) et saisir
-`ws://<adresse-du-pi>:9001/mqtt` avec le compte mobile. Le broker doit prendre
-en charge WebSocket, selon la
-[configuration Mosquitto](https://mosquitto.org/man/mosquitto-conf-5.html).
-Les exemples sont destinés au LAN ; utiliser WSS pour chiffrer le transport.
+`mqtt://<adresse-du-pi>:1883/` avec le compte mobile. Configurer les variables
+`MQTT_HOST`, `MQTT_PORT`, `MQTT_USERNAME` et `MQTT_PASSWORD` pour `run_iot`.
 
 ## Alertes facultatives
 

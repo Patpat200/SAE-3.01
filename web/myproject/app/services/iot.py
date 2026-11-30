@@ -27,19 +27,24 @@ def traiter_messages(transport) -> None:
         if parties[:2] == ["sae301", "mobile"] and categorie == "commande":
             if not retained:
                 try:
-                    recevoir_commande_mobile(transport, identifiant, json.loads(contenu))
+                    demande = json.loads(contenu)
+                    if not isinstance(demande, dict):
+                        raise ValueError("Un objet JSON est attendu.")
+                    recevoir_commande_mobile(transport, identifiant, demande)
                 except ValueError:
                     transport.publier_topic(f"sae301/mobile/{identifiant}/retour", {"erreur": "JSON invalide."})
+            continue
+        if parties[:2] != ["sae301", "prises"] or not identifiant:
             continue
         if categorie == "etat" and not retained:
             try:
                 recevoir_etat(identifiant, json.loads(contenu))
-            except ValueError:
+            except (ValueError, KeyError, TypeError):
                 print(f"Message invalide pour la prise {identifiant}.")
         elif categorie == "disponibilite":
             if contenu == b"offline":
-                Prise.objects.filter(pk=identifiant).update(connectee=False, programme_cible=None)
-            elif contenu == b"online" and Prise.objects.filter(pk=identifiant, active=True).exists():
+                Prise.objects.filter(identifiant_mqtt=identifiant).update(connectee=False, programme_cible=None)
+            elif contenu == b"online" and Prise.objects.filter(identifiant_mqtt=identifiant, active=True).exists():
                 # On attend un état frais avant d'afficher la prise en ligne.
                 transport.publier(identifiant, {"action": "etat", "commande_id": str(uuid.uuid4())})
 
@@ -54,7 +59,7 @@ def distribuer_commandes(transport) -> None:
         if commande.prise.en_ligne and commande.expire_le > timezone.now():
             commande.statut = "envoyee"
             commande.save()
-            envoye = transport.publier(commande.prise_id, {
+            envoye = transport.publier(commande.prise.identifiant_mqtt, {
                 "commande_id": str(commande.id),
                 "action": commande.action,
                 "valeur": commande.valeur,

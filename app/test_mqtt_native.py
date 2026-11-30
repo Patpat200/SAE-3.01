@@ -216,21 +216,22 @@ class MqttNativeTests(unittest.TestCase):
         self.assertEqual(json.loads(publication[1]), {"action": "etat"})
         self.assertEqual(publication[2:], [False, 0])
 
-    def test_retour_prive_confirme_et_etat_partage_attend(self):
+    def test_etat_partage_recu_sans_terminer_la_commande(self):
         self.blocs.properties.update(IsConnected=True, IsDisconnected=False)
         command = {"action": "relais", "id": "104BB88E", "valeur": True}
         self.blocs.invoke("PontMqtt", command)
         self.assertEqual(json.loads(self.blocs.calls[-1][1][1]), command)
         state = {"prises": [{"id": "104BB88E", "relais": True}]}
         self.blocs.event("MessageReceived", Topic="sae301/mobile/etat", Message=json.dumps(state))
-        self.assertFalse(self.blocs.received)
+        self.assertEqual(self.blocs.received, [state])
+        self.assertTrue(self.blocs.globals["occupe"])
         self.assertGreater(self.blocs.globals["mqttExpiration"], 0)
         self.blocs.event("MessageReceived", Topic="sae301/mobile/mobile-test/retour", Message=json.dumps(state))
-        self.assertEqual(self.blocs.received, [state])
+        self.assertEqual(self.blocs.received, [state, state])
         self.assertEqual(self.blocs.globals["mqttExpiration"], 0)
         self.assertFalse(self.blocs.globals["occupe"])
         self.blocs.event("MessageReceived", Topic="sae301/mobile/etat", Message=json.dumps(state))
-        self.assertEqual(len(self.blocs.received), 2)
+        self.assertEqual(len(self.blocs.received), 3)
 
     def test_erreur_et_delai_de_reponse(self):
         self.blocs.properties.update(IsConnected=True, IsDisconnected=False)
@@ -246,13 +247,13 @@ class MqttNativeTests(unittest.TestCase):
         self.blocs.event("MessageReceived", Topic="sae301/mobile/mobile-test/retour", Message='{"erreur":"Hors ligne"}')
         self.assertEqual(self.blocs.errors[-1], "Hors ligne")
 
-    def test_deconnexion_mode_demo_et_mot_de_passe(self):
+    def test_deconnexion_et_effacement_du_mot_de_passe(self):
         self.blocs.invoke("PontMqtt", {"action": "connexion", "adresse": BROKER,
                                       "utilisateur": "compte", "mot_de_passe": "secret-test"})
         self.assertEqual(self.blocs.properties["UserPassword"], "secret-test")
         self.blocs.connected()
         self.assertEqual(self.blocs.properties["UserPassword"], "")
-        self.blocs.globals["mode"] = "demo"
+        self.blocs.globals["mode"] = "hors_ligne"
         count = len(self.blocs.calls)
         self.blocs.invoke("MqttTick")
         self.blocs.event("MessageReceived", Topic="sae301/mobile/etat", Message='{"prises":[]}')
@@ -280,9 +281,36 @@ class MqttNativeTests(unittest.TestCase):
                 for entry in extension.infolist():
                     if not entry.is_dir():
                         self.assertEqual(project.read("assets/external_comps/" + entry.filename), extension.read(entry))
+                properties = dict(
+                    line.split("=", 1)
+                    for line in project.read("youngandroidproject/project.properties").decode().splitlines()
+                    if "=" in line
+                )
+                screen = "src/" + properties["main"].replace(".", "/")
                 for suffix in ("scm", "bky"):
-                    source = next(name for name in project.namelist() if name.endswith("/Screen1." + suffix))
-                    self.assertEqual(project.read(source), (APP / f"src/Screen1.{suffix}").read_bytes())
+                    self.assertEqual(
+                        project.read(f"{screen}.{suffix}"),
+                        (APP / f"src/Screen1.{suffix}").read_bytes(),
+                    )
+                form = json.loads(project.read(f"{screen}.scm").decode().split("$JSON\n")[1].split("\n|#")[0])
+                mqtt = next(
+                    component for component in form["Properties"]["$Components"]
+                    if component["$Name"] == "MqttNatif"
+                )
+                self.assertEqual(mqtt["$Type"], metadata["name"])
+                components = [form["Properties"]]
+                versions_by_type = {}
+                while components:
+                    component = components.pop()
+                    component_type = component["$Type"]
+                    version = component["$Version"]
+                    self.assertEqual(versions_by_type.setdefault(component_type, version), version, component_type)
+                    components.extend(component.get("$Components", []))
+                blocks = ET.fromstring(project.read(f"{screen}.bky"))
+                versions = child(blocks, "yacodeblocks")
+                self.assertIsNotNone(versions)
+                self.assertEqual(versions.get("ya-version"), form["YaVersion"])
+                self.assertEqual(versions.get("language-version"), "39")
         methods = {method["name"]: method for method in metadata["methods"]}
         properties = {prop["name"] for prop in metadata["blockProperties"]}
         events = {event["name"]: event for event in metadata["events"]}
