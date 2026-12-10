@@ -1,7 +1,7 @@
 """Envoi simple des mails et SMS enregistrés en base."""
 
+import json
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from django.conf import settings
@@ -19,14 +19,14 @@ def envoyer_sms_free(message: str) -> None:
     """Envoie une notification à la ligne Free associée à la clé API."""
     if not settings.FREE_MOBILE_SMS_USER or not settings.FREE_MOBILE_SMS_KEY:
         raise ValueError("Identifiant ou clé API Free Mobile manquants.")
-    donnees = urlencode({
+    donnees = json.dumps({
         "user": settings.FREE_MOBILE_SMS_USER,
         "pass": settings.FREE_MOBILE_SMS_KEY,
         "msg": message,
-    }).encode("ascii")
+    }).encode("utf-8")
     requete = Request(
         "https://smsapi.free-mobile.fr/sendmsg", data=donnees,
-        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        headers={"Content-Type": "application/json"},
     )
     try:
         with build_opener(SansRedirection).open(requete, timeout=10) as reponse:

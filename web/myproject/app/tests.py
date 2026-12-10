@@ -2,7 +2,6 @@
 
 import json
 import uuid
-from urllib.parse import parse_qs
 from collections import deque
 from datetime import datetime, time, timedelta, timezone as utc
 from unittest.mock import patch
@@ -300,10 +299,11 @@ class AlertesTests(BaseTest):
         requete = ouvrir.call_args.args[0]
         self.assertEqual(requete.full_url, "https://smsapi.free-mobile.fr/sendmsg")
         self.assertEqual(requete.get_method(), "POST")
-        donnees = parse_qs(requete.data.decode())
-        self.assertEqual(donnees["user"], ["12345678"])
-        self.assertEqual(donnees["pass"], ["cle-de-test"])
-        self.assertIn("Prise été & bureau", donnees["msg"][0])
+        self.assertEqual(requete.get_header("Content-type"), "application/json")
+        donnees = json.loads(requete.data)
+        self.assertEqual(donnees["user"], "12345678")
+        self.assertEqual(donnees["pass"], "cle-de-test")
+        self.assertIn("Prise été & bureau", donnees["msg"])
         self.assertEqual(Notification.objects.get().statut, "envoyee")
 
 
