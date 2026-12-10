@@ -2,7 +2,7 @@
 
 Le serveur Django et l'application mobile échangent avec le broker MQTT.
 Le navigateur utilise des pages et des formulaires Django classiques.
-Aucune API HTTP n'est exposée.
+La première installation passe par la route HTTPS protégée `/installation/prise/`.
 
 ```mermaid
 flowchart LR
@@ -57,5 +57,5 @@ fonction possède une docstring courte et une annotation de retour.
 
 Le [guide de lancement](serveur-django.md) et le [protocole MQTT](protocoles.md)
 décrivent l'utilisation. Le [projet App Inventor](../app/README-APP.md) contient
-le raccordement MQTT, à essayer sur téléphone. L'installation automatique et
-les LED GPIO facultatives du Pi restent à intégrer.
+le raccordement MQTT, à essayer sur téléphone. Le [firmware](../firmware/README.md)
+gère la première installation. Les LED GPIO facultatives du Pi restent à intégrer.

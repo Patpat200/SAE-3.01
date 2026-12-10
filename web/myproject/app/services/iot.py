@@ -63,6 +63,7 @@ def distribuer_commandes(transport) -> None:
                 "commande_id": str(commande.id),
                 "action": commande.action,
                 "valeur": commande.valeur,
+                "expire_le": int(commande.expire_le.timestamp()) + 1,
             })
             if envoye:
                 continue

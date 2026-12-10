@@ -25,6 +25,7 @@ class Prise(models.Model):
         validators=[RegexValidator(r"\A[0-9A-F]{8}\Z")],
         help_text="Identifiant à huit caractères utilisé dans le topic de la prise.",
     )
+    demande_installation = models.UUIDField(null=True, unique=True, editable=False)
     nom = models.CharField(max_length=80, default="Nouvelle prise")
     active = models.BooleanField(default=True)
     relais = models.BooleanField(default=False)

@@ -215,7 +215,7 @@
                         </value>
                         <value name="ARG1">
                           <block type="text" id="tcp_6">
-                            <field name="TEXT">mqtt://130.61.213.241:20082/</field>
+                            <field name="TEXT" />
                           </block>
                         </value>
                       </block>
@@ -233,14 +233,14 @@
                     </value>
                     <value name="ARG1">
                       <block type="text" id="tcp_9">
-                        <field name="TEXT">mqtt://130.61.213.241:20082/</field>
+                        <field name="TEXT" />
                       </block>
                     </value>
                   </block>
                 </value>
                 <value name="ELSERETURN">
                   <block type="text" id="tcp_2">
-                    <field name="TEXT">mqtt://130.61.213.241:20082/</field>
+                    <field name="TEXT" />
                   </block>
                 </value>
               </block>
@@ -1185,7 +1185,7 @@
                 <field name="PROCNAME">Informer</field>
                 <value name="ARG0">
                   <block type="text" id="mqtt_47">
-                    <field name="TEXT">Indique une adresse MQTT comme mqtt://130.61.213.241:20082/.</field>
+                    <field name="TEXT">Indique une adresse TLS comme mqtts://broker.exemple.fr:8883/.</field>
                   </block>
                 </value>
               </block>
@@ -4687,7 +4687,9 @@
     <field name="COMPONENT_SELECTOR">Choisir</field>
     <statement name="DO">
       <block type="procedures_callnoreturn" id="selection_depuis_liste">
-        <mutation name="SelectionnerPrise"><arg name="rang" /></mutation>
+        <mutation name="SelectionnerPrise">
+          <arg name="rang" />
+        </mutation>
         <field name="PROCNAME">SelectionnerPrise</field>
         <value name="ARG0">
           <block type="component_set_get" id="selection_rang_liste">
@@ -5717,7 +5719,7 @@
                 </value>
                 <value name="PIECE">
                   <block type="text" id="tcp_15">
-                    <field name="TEXT">mqtt://</field>
+                    <field name="TEXT">mqtts://</field>
                   </block>
                 </value>
               </block>
@@ -6235,7 +6237,7 @@
                                                                 <mutation items="2" />
                                                                 <value name="ADD0">
                                                                   <block type="text" id="tcp_115">
-                                                                    <field name="TEXT">mqtt://</field>
+                                                                    <field name="TEXT">mqtts://</field>
                                                                   </block>
                                                                 </value>
                                                                 <value name="ADD1">
@@ -6289,7 +6291,7 @@
                                                                 <mutation items="3" />
                                                                 <value name="ADD0">
                                                                   <block type="text" id="tcp_126">
-                                                                    <field name="TEXT">mqtt://</field>
+                                                                    <field name="TEXT">mqtts://</field>
                                                                   </block>
                                                                 </value>
                                                                 <value name="ADD1">
@@ -6716,36 +6718,112 @@
           <block type="controls_if" id="tcp_282">
             <mutation elseif="0" else="1" />
             <value name="IF0">
-              <block type="logic_operation" id="tcp_227">
+              <block type="logic_operation" id="auth_tls_guard">
                 <field name="OP">AND</field>
                 <value name="A">
-                  <block type="component_set_get" id="tcp_221">
-                    <mutation component_type="UrsPahoMqttClient" instance_name="MqttNatif" is_generic="false" property_name="IsDisconnected" set_or_get="get" />
-                    <field name="COMPONENT_SELECTOR">MqttNatif</field>
-                    <field name="PROP">IsDisconnected</field>
+                  <block type="logic_operation" id="tcp_227">
+                    <field name="OP">AND</field>
+                    <value name="A">
+                      <block type="component_set_get" id="tcp_221">
+                        <mutation component_type="UrsPahoMqttClient" instance_name="MqttNatif" is_generic="false" property_name="IsDisconnected" set_or_get="get" />
+                        <field name="COMPONENT_SELECTOR">MqttNatif</field>
+                        <field name="PROP">IsDisconnected</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="procedures_callreturn" id="tcp_226">
+                        <mutation name="AdresseMqttValide">
+                          <arg name="adresse" />
+                        </mutation>
+                        <field name="PROCNAME">AdresseMqttValide</field>
+                        <value name="ARG0">
+                          <block type="dictionaries_lookup" id="tcp_225">
+                            <value name="DICT">
+                              <block type="lexical_variable_get" id="tcp_222">
+                                <field name="VAR">demande</field>
+                              </block>
+                            </value>
+                            <value name="KEY">
+                              <block type="text" id="tcp_223">
+                                <field name="TEXT">adresse</field>
+                              </block>
+                            </value>
+                            <value name="NOTFOUND">
+                              <block type="text" id="tcp_224">
+                                <field name="TEXT" />
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
                   </block>
                 </value>
                 <value name="B">
-                  <block type="procedures_callreturn" id="tcp_226">
-                    <mutation name="AdresseMqttValide">
-                      <arg name="adresse" />
-                    </mutation>
-                    <field name="PROCNAME">AdresseMqttValide</field>
-                    <value name="ARG0">
-                      <block type="dictionaries_lookup" id="tcp_225">
-                        <value name="DICT">
-                          <block type="lexical_variable_get" id="tcp_222">
-                            <field name="VAR">demande</field>
+                  <block type="logic_operation" id="auth_tls_credentials">
+                    <field name="OP">AND</field>
+                    <value name="A">
+                      <block type="logic_negate" id="auth_tls_utilisateur_present">
+                        <value name="BOOL">
+                          <block type="logic_compare" id="auth_tls_utilisateur_cmp">
+                            <field name="OP">EQ</field>
+                            <value name="A">
+                              <block type="dictionaries_lookup" id="auth_tls_utilisateur_lookup">
+                                <value name="DICT">
+                                  <block type="lexical_variable_get" id="auth_tls_utilisateur_var">
+                                    <field name="VAR">demande</field>
+                                  </block>
+                                </value>
+                                <value name="KEY">
+                                  <block type="text" id="auth_tls_utilisateur_key">
+                                    <field name="TEXT">utilisateur</field>
+                                  </block>
+                                </value>
+                                <value name="NOTFOUND">
+                                  <block type="text" id="auth_tls_utilisateur_missing">
+                                    <field name="TEXT" />
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="text" id="auth_tls_utilisateur_empty">
+                                <field name="TEXT" />
+                              </block>
+                            </value>
                           </block>
                         </value>
-                        <value name="KEY">
-                          <block type="text" id="tcp_223">
-                            <field name="TEXT">adresse</field>
-                          </block>
-                        </value>
-                        <value name="NOTFOUND">
-                          <block type="text" id="tcp_224">
-                            <field name="TEXT" />
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="logic_negate" id="auth_tls_mot_de_passe_present">
+                        <value name="BOOL">
+                          <block type="logic_compare" id="auth_tls_mot_de_passe_cmp">
+                            <field name="OP">EQ</field>
+                            <value name="A">
+                              <block type="dictionaries_lookup" id="auth_tls_mot_de_passe_lookup">
+                                <value name="DICT">
+                                  <block type="lexical_variable_get" id="auth_tls_mot_de_passe_var">
+                                    <field name="VAR">demande</field>
+                                  </block>
+                                </value>
+                                <value name="KEY">
+                                  <block type="text" id="auth_tls_mot_de_passe_key">
+                                    <field name="TEXT">mot_de_passe</field>
+                                  </block>
+                                </value>
+                                <value name="NOTFOUND">
+                                  <block type="text" id="auth_tls_mot_de_passe_missing">
+                                    <field name="TEXT" />
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="text" id="auth_tls_mot_de_passe_empty">
+                                <field name="TEXT" />
+                              </block>
+                            </value>
                           </block>
                         </value>
                       </block>
@@ -6895,7 +6973,7 @@
                         <field name="PROP">Protocol</field>
                         <value name="VALUE">
                           <block type="text" id="tcp_256">
-                            <field name="TEXT">TCP</field>
+                            <field name="TEXT">TLS</field>
                           </block>
                         </value>
                         <next>
@@ -7031,7 +7109,7 @@
                 <field name="PROCNAME">Echec</field>
                 <value name="ARG0">
                   <block type="text" id="tcp_280">
-                    <field name="TEXT">Vérifie l’adresse MQTT et attends la fin de la connexion précédente.</field>
+                    <field name="TEXT">Vérifie l’adresse TLS et renseigne le compte MQTT Android.</field>
                   </block>
                 </value>
               </block>
@@ -7781,7 +7859,6 @@
                       </block>
                     </statement>
                   </block>
-
                 </next>
               </block>
             </next>

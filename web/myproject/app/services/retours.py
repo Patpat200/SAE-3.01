@@ -48,7 +48,8 @@ def actualiser_alerte(prise: Prise) -> None:
         type="temperature_haute" if alerte else "temperature_normale",
         donnees={"temperature": prise.temperature, "seuil": prise.seuil_temperature})
     if alerte:
-        for canal, destinataires in (("mail", settings.ALERT_EMAIL_TO), ("sms", settings.ALERT_SMS_TO)):
+        lignes_free = ["Free Mobile"] if settings.FREE_MOBILE_SMS_USER and settings.FREE_MOBILE_SMS_KEY else []
+        for canal, destinataires in (("mail", settings.ALERT_EMAIL_TO), ("sms", lignes_free)):
             for destinataire in destinataires:
                 Notification.objects.get_or_create(evenement=evenement, canal=canal, destinataire=destinataire)
 

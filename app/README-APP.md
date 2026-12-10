@@ -9,10 +9,10 @@ Le projet `PriseWifiSAE301.aia` utilise une connexion MQTT native Android.
 2. Ouvrir **Connect → AI Companion** et scanner le QR code sur Android.
    Après le remplacement d'une ancienne version du projet, reconnecter
    Companion pour charger l'extension native incluse.
-3. Dans **Réglages et connexion**, l'adresse est déjà préremplie :
-   `mqtt://130.61.213.241:20082/`.
-4. Laisser **Utilisateur MQTT** et **Mot de passe MQTT** vides pour la
-   configuration actuelle de ce broker.
+3. Dans **Réglages et connexion**, saisir l'adresse du broker privé, au format
+   `mqtts://hote:8883/`. Utiliser le nom du certificat reconnu par Android.
+4. Renseigner **Utilisateur MQTT** et **Mot de passe MQTT** avec le compte
+   Android du broker (par exemple `sae301-mobile`).
 5. La connexion démarre à l’ouverture de l’application. Après avoir modifié les
    réglages, appuyer sur **Connecter au broker MQTT**.
 
@@ -20,9 +20,9 @@ Le service `run_iot` du Raspberry Pi doit utiliser le même broker et gérer
 les topics mobiles ci-dessous. Le mot de passe n'est pas conservé dans
 TinyDB. L'adresse et l'utilisateur peuvent être mémorisés.
 
-Pour changer de serveur, saisir `mqtt://hote:port/` avec un nom d'hôte ou une
-adresse IPv4. Le client natif extrait l'hôte et le port et utilise le
-protocole TCP. L'URL peut aussi être saisie sans le `/` final.
+Le client utilise TLS et demande les deux identifiants en mode réel. L'URL
+peut être saisie sans le `/` final. Un certificat reconnu par Android et
+correspondant au nom du broker est nécessaire.
 
 ## Configuration des prises
 
@@ -56,7 +56,7 @@ cinq secondes. Les mises à jour périodiques restent espacées de trois seconde
 
 L'extension est déjà embarquée dans le projet. Sa
 [documentation officielle](https://www.ullisroboterseite.de/android-AI2-PahoMQTT-en.html)
-décrit la connexion TCP, les propriétés et les événements utilisés.
+décrit TLS, les propriétés et les événements utilisés.
 
 Après une modification des sources, reconstruire depuis la racine :
 

@@ -12,7 +12,7 @@ from packager import packager
 
 APP = Path(__file__).resolve().parent
 NAMESPACE = "{http://www.w3.org/1999/xhtml}"
-BROKER = "mqtt://130.61.213.241:20082/"
+BROKER = "mqtts://broker.exemple.fr:8883/"
 
 
 def child(node, kind, name=None):
@@ -190,22 +190,22 @@ class MqttNativeTests(unittest.TestCase):
         self.blocs = Blocs()
 
     def test_adresses_mqtt_et_entrees_invalides(self):
-        for address in (BROKER, BROKER.rstrip("/"), "mqtt://broker.local:1883/", "  " + BROKER + "  "):
+        for address in (BROKER, BROKER.rstrip("/"), "mqtts://broker.local:8883/", "  " + BROKER + "  "):
             with self.subTest(address=address):
                 self.assertTrue(self.blocs.invoke("AdresseMqttValide", address))
-        for address in ("", "130.61.213.241:20082", "ws://pi:9001/mqtt", "http://pi", "mqtt://",
-                        "mqtt://pi", "mqtt://:1883/", "mqtt://pi:0/", "mqtt://pi:65536/",
-                        "mqtt://pi:18.5/", "mqtt://pi:bad/", "mqtt://pi:1883/path", "mqtt://u@pi:1883/",
-                        "mqtt://pi:1883/?secret", "mqtt://pi :1883/", "mqtt://pi:NaN/", "mqtt://pi:1883/\nextra"):
+        for address in ("", "mqtt://pi:1883/", "130.61.213.241:20082", "ws://pi:9001/mqtt", "http://pi", "mqtt://",
+                        "mqtts://pi", "mqtt://:1883/", "mqtts://pi:0/", "mqtts://pi:65536/",
+                        "mqtts://pi:18.5/", "mqtts://pi:bad/", "mqtts://pi:1883/path", "mqtt://u@pi:1883/",
+                        "mqtts://pi:1883/?secret", "mqtts://pi :1883/", "mqtts://pi:NaN/", "mqtts://pi:1883/\nextra"):
             with self.subTest(address=address):
                 self.assertFalse(self.blocs.invoke("AdresseMqttValide", address))
 
     def test_connexion_abonnements_et_demande_initiale(self):
         self.blocs.invoke("PontMqtt", {"action": "connexion", "adresse": BROKER,
-                                      "utilisateur": "", "mot_de_passe": ""})
-        self.assertEqual(self.blocs.properties["Broker"], "130.61.213.241")
-        self.assertEqual(int(self.blocs.properties["Port"]), 20082)
-        self.assertEqual(self.blocs.properties["Protocol"], "TCP")
+                                      "utilisateur": "sae301-mobile", "mot_de_passe": "secret-test"})
+        self.assertEqual(self.blocs.properties["Broker"], "broker.exemple.fr")
+        self.assertEqual(int(self.blocs.properties["Port"]), 8883)
+        self.assertEqual(self.blocs.properties["Protocol"], "TLS")
         self.assertEqual(self.blocs.calls[-1], ("Connect", [True]))
         self.blocs.connected()
         subscriptions = [args for name, args in self.blocs.calls if name == "Subscribe"]
@@ -215,6 +215,12 @@ class MqttNativeTests(unittest.TestCase):
         self.assertEqual(publication[0], "sae301/mobile/mobile-test/commande")
         self.assertEqual(json.loads(publication[1]), {"action": "etat"})
         self.assertEqual(publication[2:], [False, 0])
+
+    def test_refuse_une_connexion_sans_compte(self):
+        self.blocs.invoke("PontMqtt", {"action": "connexion", "adresse": BROKER,
+                                      "utilisateur": "sae301-mobile", "mot_de_passe": ""})
+        self.assertFalse(any(name == "Connect" for name, _ in self.blocs.calls))
+        self.assertTrue(self.blocs.errors)
 
     def test_etat_partage_recu_sans_terminer_la_commande(self):
         self.blocs.properties.update(IsConnected=True, IsDisconnected=False)
@@ -264,7 +270,7 @@ class MqttNativeTests(unittest.TestCase):
 
     def test_reconnexion_et_coupure(self):
         self.blocs.properties.update(IsConnected=True, IsDisconnected=False)
-        self.blocs.invoke("PontMqtt", {"action": "connexion", "adresse": BROKER})
+        self.blocs.invoke("PontMqtt", {"action": "connexion", "adresse": BROKER, "utilisateur": "sae301-mobile", "mot_de_passe": "secret-test"})
         self.assertEqual([name for name, _ in self.blocs.calls], ["Disconnect", "Connect"])
         self.blocs.event("ConnectionStateChanged", NewState=4, StateString="ConnectionAborted")
         self.assertIn("Réseau coupé", self.blocs.errors[-1])

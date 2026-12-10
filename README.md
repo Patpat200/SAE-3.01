@@ -15,10 +15,11 @@ Raspberry Pi par MQTT, avec Django pour les pages et formulaires. Le
 - [Infrastructure du Pi](docs/README.md).
 - [Simulateur de prise MQTT](test/README.md).
 
-Le serveur contient le tableau de bord et les formulaires, sans API HTTP.
+Le serveur contient le tableau de bord, les formulaires et la route HTTPS
+d'installation des prises.
 `manage.py run_iot` traite MQTT et les horaires ; `manage.py run_alertes`
-envoie les alertes facultatives. L'application Android utilise MQTT/TCP
-sur le broker 130.61.213.241:20082.
+envoie les alertes facultatives. L'application Android utilise un broker MQTT
+privé avec TLS.
 
 ## Lancer Django après un clone
 
@@ -58,3 +59,6 @@ en mémoire au démarrage, donc un redémarrage peut fermer ta session.
 
 Le [guide de déploiement](docs/deploiement.md) décrit la configuration de
 Gunicorn, Nginx et du service systemd.
+
+La [recette CdC2 à CdC5](docs/recette-cdc2-a-cdc5.md) couvre le broker TLS,
+l'application Android, le firmware et les alertes SMTP et Free Mobile.

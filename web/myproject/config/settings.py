@@ -154,8 +154,9 @@ if MAILERS['default']['BACKEND'] == 'django.core.mail.backends.smtp.EmailBackend
     }
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'sae301@localhost')
 ALERT_EMAIL_TO = [v.strip() for v in os.environ.get('ALERT_EMAIL_TO', '').split(',') if v.strip()]
-ALERT_SMS_TO = [v.strip() for v in os.environ.get('ALERT_SMS_TO', '').split(',') if v.strip()]
-GAMMU_CONFIG = os.environ.get('GAMMU_CONFIG', '')
+FREE_MOBILE_SMS_USER = os.environ.get('FREE_MOBILE_SMS_USER', '')
+FREE_MOBILE_SMS_KEY = os.environ.get('FREE_MOBILE_SMS_KEY', '')
+PRISE_INSTALLATION_TOKEN = os.environ.get('PRISE_INSTALLATION_TOKEN', '')
 
 LOGIN_URL = 'connexion'
 LOGIN_REDIRECT_URL = 'home'

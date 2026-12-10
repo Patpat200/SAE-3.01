@@ -1,0 +1,15 @@
+# À utiliser comme configuration autonome sur l'hôte du broker.
+# Remplacer les chemins TLS par des fichiers lisibles par Mosquitto.
+per_listener_settings false
+allow_anonymous false
+password_file /etc/mosquitto/sae301.passwd
+acl_file /etc/mosquitto/sae301.acl
+
+listener 8883
+protocol mqtt
+certfile /etc/mosquitto/certs/sae301-fullchain.pem
+keyfile /etc/mosquitto/certs/sae301-privkey.pem
+tls_version tlsv1.2
+
+persistence true
+persistence_location /var/lib/mosquitto/

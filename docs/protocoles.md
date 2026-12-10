@@ -23,13 +23,16 @@ Sur `sae301/prises/A1B2C301/commande` :
 {
   "commande_id": "446081de-5039-47b5-b0a2-91f241ae8562",
   "action": "relais",
-  "valeur": true
+  "valeur": true,
+  "expire_le": 1796890000
 }
 ```
 
 `action` vaut `relais` ou `led`. Le serveur peut aussi demander un état avec
 `action: "etat"`, sans `valeur`. La prise doit fixer la valeur demandée,
 puis répondre avec le même `commande_id`.
+`expire_le` est une date Unix en secondes. Le firmware ignore les anciennes
+consignes de relais ou de LED après cette date.
 
 ## Renvoyer l'état
 

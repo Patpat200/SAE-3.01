@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from urllib.parse import parse_qs
 from collections import deque
 from datetime import datetime, time, timedelta, timezone as utc
 from unittest.mock import patch
@@ -239,7 +240,8 @@ class HorairesTests(BaseTest):
             PlageHoraire.objects.create(prise=prise, numero=1, debut=time(8), fin=time(8))
 
 
-@override_settings(ALERT_EMAIL_TO=["test@example.test"], ALERT_SMS_TO=["+33000000000"])
+@override_settings(ALERT_EMAIL_TO=["test@example.test"], FREE_MOBILE_SMS_USER="12345678",
+                   FREE_MOBILE_SMS_KEY="cle-de-test")
 class AlertesTests(BaseTest):
     """Vérifications des dépassements de température et des envois."""
     def test_episode_unique_et_hysteresis(self) -> None:
@@ -262,7 +264,7 @@ class AlertesTests(BaseTest):
         self.assertFalse(Notification.objects.exists())
 
     @override_settings(MAILERS={"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}},
-                       ALERT_SMS_TO=[])
+                       FREE_MOBILE_SMS_KEY="")
     def test_mail_envoye_une_fois(self) -> None:
         """Ne renvoie pas un mail qui a déjà été traité."""
         prise = self.prise(seuil_temperature=30)
@@ -272,16 +274,65 @@ class AlertesTests(BaseTest):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(Notification.objects.get().statut, "envoyee")
 
-    @override_settings(ALERT_EMAIL_TO=[], GAMMU_CONFIG="/tmp/config-test")
+    @override_settings(ALERT_EMAIL_TO=[])
     def test_sms_en_echec_pas_reessaye(self) -> None:
         """Note l'échec d'un SMS et ne relance pas automatiquement l'envoi."""
         prise = self.prise(seuil_temperature=30)
         recevoir_etat(prise.pk, self.message(prise, temperature=31))
-        with patch("app.services.notifications.subprocess.run", side_effect=OSError) as envoi:
+        with patch("app.services.notifications.envoyer_sms_free", side_effect=OSError) as envoi:
             envoyer_notifications()
             envoyer_notifications()
         self.assertEqual(Notification.objects.get().statut, "echec")
         self.assertEqual(envoi.call_count, 1)
+
+    @override_settings(ALERT_EMAIL_TO=[])
+    def test_sms_free_transmis_en_post(self) -> None:
+        prise = self.prise(seuil_temperature=30)
+        prise.nom = "Prise été & bureau"
+        prise.save(update_fields=["nom"])
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, temperature=31))
+        with patch("app.services.notifications.build_opener") as construire:
+            ouvrir = construire.return_value.open
+            ouvrir.return_value.__enter__.return_value.status = 200
+            envoyer_notifications()
+            envoyer_notifications()
+        ouvrir.assert_called_once()
+        requete = ouvrir.call_args.args[0]
+        self.assertEqual(requete.full_url, "https://smsapi.free-mobile.fr/sendmsg")
+        self.assertEqual(requete.get_method(), "POST")
+        donnees = parse_qs(requete.data.decode())
+        self.assertEqual(donnees["user"], ["12345678"])
+        self.assertEqual(donnees["pass"], ["cle-de-test"])
+        self.assertIn("Prise été & bureau", donnees["msg"][0])
+        self.assertEqual(Notification.objects.get().statut, "envoyee")
+
+
+@override_settings(PRISE_INSTALLATION_TOKEN="jeton-de-test")
+class InstallationTests(TestCase):
+    endpoint = "/installation/prise/"
+    payload = {"nonce": "acb1234599ff1234567890abcedfa123"}
+    entetes = {"Authorization": "Bearer jeton-de-test"}
+
+    def installer(self, payload=None, **options):
+        return self.client.post(self.endpoint, self.payload if payload is None else payload,
+                                content_type="application/json", **options)
+
+    def test_installation_rejouable_et_nouvelle_installation(self):
+        options = dict(secure=True, headers=self.entetes)
+        premiere = self.installer(**options)
+        reprise = self.installer(**options)
+        autre = self.installer({"nonce": uuid.uuid4().hex}, **options)
+        self.assertEqual([premiere.status_code, reprise.status_code, autre.status_code], [201, 200, 201])
+        self.assertRegex(premiere.json()["id"], r"^[0-9A-F]{8}$")
+        self.assertEqual(premiere.json(), reprise.json())
+        self.assertNotEqual(premiere.json(), autre.json())
+        self.assertEqual(Prise.objects.count(), 2)
+
+    def test_installation_exige_tls_et_jeton(self):
+        self.assertEqual(self.installer(headers=self.entetes).status_code, 403)
+        self.assertEqual(self.installer(secure=True).status_code, 403)
+        self.assertEqual(self.installer({"nonce": "invalide"}, secure=True, headers=self.entetes).status_code, 400)
+        self.assertFalse(Prise.objects.exists())
 
 
 class WebTests(BaseTest):

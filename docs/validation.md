@@ -49,8 +49,9 @@ de points individuels renseignés ; ne pas leur attribuer un score inventé.
 
 Les tests du serveur couvrent les formulaires Django, les horaires, les
 commandes MQTT du mobile et les alertes. Le projet App Inventor est raccordé
-en MQTT ; ses essais sur téléphone et l'installation automatique restent à faire.
-Les essais de relais, de LED, de flash et de réseau se feront sur le matériel.
+en MQTT/TLS. L'installation automatique est implémentée côté serveur et firmware.
+La [recette CdC2 à CdC5](recette-cdc2-a-cdc5.md) décrit les essais restant sur
+téléphone, avec les prises physiques et avec les fournisseurs d'alertes.
 
 Sources : [sujet](../sujet/SAE301_Projet_PriseElectriqueWifi_FI_2026_27.pdf) et
 [barème](../sujet/BaremeFI2027.pdf).

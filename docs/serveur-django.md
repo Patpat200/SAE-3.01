@@ -2,7 +2,7 @@
 
 Django affiche les prises et traite les formulaires. Le service MQTT envoie
 les commandes aux prises et enregistre leurs réponses. L'application mobile
-utilise aussi MQTT. Il n'y a pas d'API HTTP.
+utilise aussi MQTT. Le firmware enregistre une nouvelle prise via HTTPS.
 
 ## Démarrer le site
 
@@ -94,9 +94,10 @@ cd web/myproject
 
 Cette boucle envoie les alertes sans bloquer MQTT. Chaque envoi est tenté
 une fois : son résultat est enregistré comme envoyé ou en échec.
-Les mails vont dans la console par défaut. Un SMTP réel et un modem Gammu
-sont nécessaires aux envois réels. Sans destinataires, aucune notification
-n'est créée. Le retour sous le seuil moins 2 °C ferme l'alerte.
+Les mails vont dans la console par défaut. Pour les livraisons réelles,
+configurer SMTP et la clé Free Mobile selon la
+[recette CdC2 à CdC5](recette-cdc2-a-cdc5.md). Le retour sous le seuil
+moins 2 °C ferme l'alerte.
 
 Le déploiement reprend les chemins de [deploiement.md](deploiement.md).
 Les unités [MQTT](sae301-iot.service) et [alertes](sae301-alertes.service)
@@ -111,6 +112,6 @@ cd web/myproject
 ```
 
 Les tests couvrent les formulaires, les commandes MQTT du site et du mobile,
-les retours d'état, les horaires et les alertes. Le pont mobile possède aussi
-un test JavaScript. Les essais avec les prises et le téléphone réels restent
-à faire. L'installation automatique des prises sera traitée ensuite.
+les retours d'état, les horaires, l'installation et les alertes. Les blocs
+Android ont leurs propres tests Python. La
+[recette CdC2 à CdC5](recette-cdc2-a-cdc5.md) décrit les essais physiques restant à faire.
