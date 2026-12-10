@@ -344,25 +344,30 @@ class WebTests(BaseTest):
 
     def test_etat_relais_visible_independamment_de_la_led(self) -> None:
         """Une LED allumée ne doit pas faire afficher le relais comme allumé."""
-        prise = self.prise(relais=False, led=True)
+        prise = self.prise(relais=False, led=True, programme=True)
         self.client.force_login(self.utilisateur)
         response = self.client.get("/")
         self.assertContains(response, 'data-power role="status">ÉTEINTE</strong>')
-        self.assertContains(response, 'data-led>LED : allumée</p>')
+        self.assertContains(response, 'data-led class="etat-badge is-active">allumée</strong>')
+        self.assertContains(response, 'data-programme class="etat-badge is-active">activé</strong>')
+        self.assertTrue(self.client.get("/etats/").json()["prises"][0]["programme"])
         Prise.objects.filter(pk=prise.pk).update(relais=True)
         self.assertContains(self.client.get("/"), 'data-power role="status">ALLUMÉE</strong>')
 
     def test_etat_ancien_affiche_inconnu(self) -> None:
         """Une prise silencieuse garde son dernier état sans le présenter comme actuel."""
-        prise = self.prise(relais=True)
+        prise = self.prise(relais=True, temperature=0)
         Prise.objects.filter(pk=prise.pk).update(derniere_vue=timezone.now() - timedelta(seconds=31))
         self.client.force_login(self.utilisateur)
         response = self.client.get("/")
         self.assertContains(response, 'data-power role="status">ÉTAT INCONNU</strong>')
         self.assertContains(response, "Dernier état reçu : allumée")
+        self.assertContains(response, 'data-temperature>0,0 °C</strong>')
+        self.assertContains(response, 'Dernière mesure reçue · prise hors ligne')
         state = self.client.get("/etats/").json()["prises"][0]
         self.assertFalse(state["en_ligne"])
         self.assertTrue(state["relais"])
+        self.assertEqual(state["temperature"], 0)
 
     def test_actualisation_protegee_et_lecture_seule(self) -> None:
         """Les états exigent le droit de lecture et excluent les prises désactivées."""

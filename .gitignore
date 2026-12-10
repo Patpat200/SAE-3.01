@@ -13,3 +13,4 @@ __pycache__/
 *.sqlite3-wal
 *.sqlite3-shm
 sae301-iot.lock
+/firmware/PriseWifi/sae301_config.h

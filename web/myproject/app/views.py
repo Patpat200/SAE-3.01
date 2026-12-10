@@ -24,6 +24,7 @@ def etats_prises(request: HttpRequest) -> JsonResponse:
             "en_ligne": prise.en_ligne,
             "relais": prise.relais,
             "led": prise.led,
+            "programme": prise.programme,
             "temperature": prise.temperature,
             "alerte_temperature": prise.alerte_temperature,
             "derniere_vue": prise.derniere_vue.isoformat() if prise.derniere_vue else None,

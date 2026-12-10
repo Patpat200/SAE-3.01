@@ -2,19 +2,29 @@
   const url = document.currentScript.dataset.url;
   const error = document.getElementById('erreur-etats');
 
+  function badge(element, label, active) {
+    element.textContent = label;
+    element.classList.toggle('is-active', active);
+  }
+
   function update(card, state) {
     card.querySelector('[data-nom]').textContent = state.nom;
     card.querySelector('[data-mqtt-id]').textContent = state.identifiant_mqtt ?? 'Identifiant MQTT à configurer';
     const status = card.querySelector('[data-status]');
     status.className = `prise-status ${state.en_ligne ? (state.relais ? 'is-on' : 'is-off') : 'is-unknown'}`;
-    card.querySelector('[data-connection]').textContent = state.en_ligne ? 'En ligne' : 'Hors ligne';
+    badge(card.querySelector('[data-connection]'), state.en_ligne ? 'En ligne' : 'Hors ligne', state.en_ligne);
     card.querySelector('[data-power]').textContent = state.en_ligne ? (state.relais ? 'ALLUMÉE' : 'ÉTEINTE') : 'ÉTAT INCONNU';
     const detail = state.en_ligne
       ? (state.relais ? 'Relais fermé · sortie alimentée' : 'Relais ouvert · sortie coupée')
       : (state.derniere_vue ? `Dernier état reçu : ${state.relais ? 'allumée' : 'éteinte'}` : 'Aucun état reçu');
     card.querySelector('[data-power-detail]').textContent = detail;
-    card.querySelector('[data-led]').textContent = `LED : ${state.en_ligne ? (state.led ? 'allumée' : 'éteinte') : 'inconnue'}`;
-    card.querySelector('[data-temperature]').textContent = state.temperature === null ? 'inconnue' : `${state.temperature.toLocaleString('fr-FR')} °C`;
+    badge(card.querySelector('[data-led]'), state.en_ligne ? (state.led ? 'allumée' : 'éteinte') : 'inconnue', state.en_ligne && state.led);
+    badge(card.querySelector('[data-programme]'), state.programme ? 'activé' : 'désactivé', state.programme);
+    const temperatureConnue = state.temperature !== null;
+    card.querySelector('[data-temperature]').textContent = temperatureConnue ? `${state.temperature.toLocaleString('fr-FR')} °C` : 'Indisponible';
+    card.querySelector('[data-temperature-detail]').textContent = temperatureConnue
+      ? (state.en_ligne ? '' : 'Dernière mesure reçue · prise hors ligne')
+      : (state.en_ligne ? 'Aucune mesure du capteur' : 'En attente d’une mesure');
     card.querySelector('[data-alert]').hidden = !state.alerte_temperature;
     for (const button of card.querySelectorAll('[data-sortie] button')) button.disabled = !state.en_ligne;
   }
@@ -29,9 +39,10 @@
         if (card) update(card, state);
       }
       const global = document.getElementById('led-global');
-      global.textContent = !prises.length || prises.some(state => !state.en_ligne) ? 'inconnu'
+      const ledGlobal = !prises.length || prises.some(state => !state.en_ligne) ? 'inconnu'
         : prises.every(state => state.led) ? 'toutes ON'
         : prises.some(state => state.led) ? 'mixtes' : 'toutes OFF';
+      badge(global, ledGlobal, ledGlobal === 'toutes ON');
       error.hidden = true;
     } catch (failure) {
       error.hidden = false;

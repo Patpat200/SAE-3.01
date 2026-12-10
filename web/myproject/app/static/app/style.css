@@ -19,3 +19,9 @@ a { color: #155c79; } .error { color: #a32222; } .success { color: #25603c; }
 .is-on .power-indicator { background: #238a50; box-shadow: 0 0 0 .3rem #238a501a; }
 .power-state { font-size: 1.5rem; letter-spacing: .02em; }
 .prise-status p { margin: .2rem 0 0; font-size: .9rem; }
+.etat-badge { display: inline-block; padding: .1rem .5rem; border-radius: .4rem; background: #eef1f4; color: #334655; }
+.etat-badge.is-active { background: #e5f7ec; color: #17643a; }
+.temperature-prise { display: grid; padding: .75rem 1rem; border: 1px solid #d3dde3; border-radius: .5rem; }
+.temperature-prise strong { font-size: 1.35rem; }
+.temperature-prise small { color: #445867; }
+.temperature-prise small:empty { display: none; }

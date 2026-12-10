@@ -3,7 +3,7 @@
 {% block content %}
 <section>
   <h2>État des prises</h2>
-  <p>LED : <span id="led-global">{{ led_global }}</span>. Les états s’actualisent automatiquement.</p>
+  <p>LED : <span id="led-global" class="etat-badge{% if led_global == 'toutes ON' %} is-active{% endif %}">{{ led_global }}</span>. Les états s’actualisent automatiquement.</p>
   <p id="erreur-etats" class="error" role="status" hidden>Actualisation interrompue. Les états affichés peuvent être anciens.</p>
   {% if perms.app.change_prise and prises %}
   <form method="post">{% csrf_token %}<input type="hidden" name="action" value="led_toutes">
@@ -16,7 +16,7 @@
 {% for prise in prises %}
 <section data-prise-id="{{ prise.id }}">
   <h2 data-nom>{{ prise.nom }}</h2>
-  <p><span data-mqtt-id>{{ prise.identifiant_mqtt|default:"Identifiant MQTT à configurer" }}</span> · <strong data-connection>{% if prise.en_ligne %}En ligne{% else %}Hors ligne{% endif %}</strong></p>
+  <p><span data-mqtt-id>{{ prise.identifiant_mqtt|default:"Identifiant MQTT à configurer" }}</span> · <strong data-connection class="etat-badge{% if prise.en_ligne %} is-active{% endif %}">{% if prise.en_ligne %}En ligne{% else %}Hors ligne{% endif %}</strong></p>
   {% if request.user.is_staff and perms.app.change_prise %}
   <p><a href="{% url 'admin:app_prise_change' prise.pk %}">Configurer l’identifiant MQTT</a></p>
   {% endif %}
@@ -25,10 +25,14 @@
     <div><strong class="power-state" data-power role="status">{% if not prise.en_ligne %}ÉTAT INCONNU{% elif prise.relais %}ALLUMÉE{% else %}ÉTEINTE{% endif %}</strong>
       <p data-power-detail>{% if prise.en_ligne %}{% if prise.relais %}Relais fermé · sortie alimentée{% else %}Relais ouvert · sortie coupée{% endif %}{% elif prise.derniere_vue %}Dernier état reçu : {{ prise.relais|yesno:'allumée,éteinte' }}{% else %}Aucun état reçu{% endif %}</p></div>
   </div>
-  <p data-led>LED : {% if prise.en_ligne %}{{ prise.led|yesno:'allumée,éteinte' }}{% else %}inconnue{% endif %}</p>
-  <p>Température : <span data-temperature>{% if prise.temperature != None %}{{ prise.temperature }} °C{% else %}inconnue{% endif %}</span></p>
+  <p>LED : <strong data-led class="etat-badge{% if prise.en_ligne and prise.led %} is-active{% endif %}">{% if prise.en_ligne %}{{ prise.led|yesno:'allumée,éteinte' }}{% else %}inconnue{% endif %}</strong></p>
+  <div class="temperature-prise">
+    <span>Température</span>
+    <strong data-temperature>{% if prise.temperature != None %}{{ prise.temperature }} °C{% else %}Indisponible{% endif %}</strong>
+    <small data-temperature-detail>{% if prise.temperature == None %}{% if prise.en_ligne %}Aucune mesure du capteur{% else %}En attente d’une mesure{% endif %}{% elif not prise.en_ligne %}Dernière mesure reçue · prise hors ligne{% endif %}</small>
+  </div>
   <p class="error" data-alert {% if not prise.alerte_temperature %}hidden{% endif %}>Seuil de température dépassé</p>
-  <p>Programme : {{ prise.programme|yesno:'activé,désactivé' }}</p>
+  <p>Programme : <strong data-programme class="etat-badge{% if prise.programme %} is-active{% endif %}">{{ prise.programme|yesno:'activé,désactivé' }}</strong></p>
   {% if perms.app.change_prise %}
   <form method="post" data-sortie>{% csrf_token %}<input type="hidden" name="id" value="{{ prise.id }}">
     <input type="hidden" name="action" value="relais">
