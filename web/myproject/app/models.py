@@ -25,7 +25,6 @@ class Prise(models.Model):
         validators=[RegexValidator(r"\A[0-9A-F]{12}\Z")],
         help_text="Adresse MAC de la prise (12 caractères hexadécimaux), utilisée dans ses topics MQTT.",
     )
-    demande_installation = models.UUIDField(null=True, unique=True, editable=False)
     nom = models.CharField(max_length=80, default="Nouvelle prise")
     active = models.BooleanField(default=True)
     relais = models.BooleanField(default=False)
