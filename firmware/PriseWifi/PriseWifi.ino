@@ -24,13 +24,13 @@ extern "C" {
 #define BROCHE_RELAIS 14
 #endif
 #ifndef BROCHE_LED
-#define BROCHE_LED 13
+#define BROCHE_LED 5
 #endif
 #ifndef BROCHE_SONDE
-#define BROCHE_SONDE 12
+#define BROCHE_SONDE 4
 #endif
 #ifndef BROCHE_BOUTON
-#define BROCHE_BOUTON 0
+#define BROCHE_BOUTON 13
 #endif
 constexpr uint8_t RELAIS = BROCHE_RELAIS, LED = BROCHE_LED, SONDE = BROCHE_SONDE, BOUTON = BROCHE_BOUTON;
 constexpr unsigned long PERIODE_ETAT = 10000, APPUI_LONG = 5000;
