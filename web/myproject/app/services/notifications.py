@@ -1,4 +1,4 @@
-"""Envoi simple des mails et SMS enregistrés en base."""
+"""Envoi simple des mails, SMS et notifications Pushbullet enregistrés en base."""
 
 import json
 from urllib.error import HTTPError, URLError
@@ -39,6 +39,26 @@ def envoyer_sms_free(message: str) -> None:
         raise ValueError("Impossible de joindre Free Mobile. Livraison non confirmée.") from None
 
 
+def envoyer_pushbullet(titre: str, message: str) -> None:
+    """Envoie une notification sur tous les appareils du compte Pushbullet."""
+    if not settings.PUSHBULLET_TOKEN:
+        raise ValueError("Jeton Pushbullet manquant.")
+    donnees = json.dumps({"type": "note", "title": titre, "body": message}).encode("utf-8")
+    requete = Request(
+        "https://api.pushbullet.com/v2/pushes", data=donnees,
+        headers={"Content-Type": "application/json", "Access-Token": settings.PUSHBULLET_TOKEN},
+    )
+    try:
+        with build_opener(SansRedirection).open(requete, timeout=10) as reponse:
+            if reponse.status != 200:
+                raise ValueError(f"Réponse Pushbullet inattendue (HTTP {reponse.status}).")
+    except HTTPError as erreur:
+        erreur.close()
+        raise ValueError(f"Pushbullet a refusé la notification (HTTP {erreur.code}).") from None
+    except (URLError, TimeoutError, OSError):
+        raise ValueError("Impossible de joindre Pushbullet. Livraison non confirmée.") from None
+
+
 def envoyer_notifications() -> None:
     """Essaie chaque alerte une fois et note le résultat en base."""
     notifications = Notification.objects.filter(statut="attente").select_related("evenement__prise")
@@ -59,6 +79,8 @@ def envoyer_notifications() -> None:
                 ).send()
                 if nombre != 1:
                     raise ValueError("Le serveur mail n'a pas confirmé l'envoi.")
+            elif notification.canal == "pushbullet":
+                envoyer_pushbullet("Alerte température SAE301", message)
             else:
                 if notification.destinataire != "Free Mobile":
                     raise ValueError("Ancienne notification SMS sans ligne Free associée.")

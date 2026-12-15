@@ -15,9 +15,10 @@ import paho.mqtt.client as mqtt
 
 
 def identifiant_prise(valeur: str) -> str:
-    valeur = valeur.upper()
-    if not re.fullmatch(r"[0-9A-F]{8}", valeur):
-        raise argparse.ArgumentTypeError("L'identifiant doit avoir 8 caractères hexadécimaux.")
+    """Adresse MAC simulée, avec ou sans « : »."""
+    valeur = valeur.replace(":", "").replace("-", "").upper()
+    if not re.fullmatch(r"[0-9A-F]{12}", valeur):
+        raise argparse.ArgumentTypeError("L'adresse MAC doit avoir 12 caractères hexadécimaux.")
     return valeur
 
 
@@ -45,7 +46,7 @@ class SimulateurPrise:
         self.boot_id = uuid.uuid4().hex
         self.sequence = 0
         self.relais = False
-        self.led = False
+        self.id_serveur = None
         self.temperature = options.temperature
         self.actif = True
         self.pret = False
@@ -92,12 +93,13 @@ class SimulateurPrise:
         self.sequence += 1
         etat = {
             "id": self.options.id,
+            "id_serveur": self.id_serveur,
             "boot_id": self.boot_id,
             "sequence": self.sequence,
             "commande_id": commande_id,
             "origine": origine,
             "relais": self.relais,
-            "led": self.led,
+            "led": self.relais,
             "temperature": self.temperature,
         }
         contenu = json.dumps(etat, ensure_ascii=False, allow_nan=False)
@@ -107,8 +109,7 @@ class SimulateurPrise:
         self.derniere_publication = time.time()
         mesure = "inconnue" if self.temperature is None else f"{self.temperature:g} °C"
         etat_relais = "ALLUMÉE" if self.relais else "ÉTEINTE"
-        etat_led = "allumée" if self.led else "éteinte"
-        print(f"Prise {self.options.id} {etat_relais} | LED {etat_led} | "
+        print(f"Prise {self.options.id} ({self.id_serveur or 'pas encore ajoutée'}) {etat_relais} | "
               f"Température {mesure} | {origine}", flush=True)
 
     def _commande(self, client, userdata, message) -> None:
@@ -120,17 +121,23 @@ class SimulateurPrise:
             if not isinstance(commande, dict):
                 raise ValueError("Un objet JSON est attendu.")
             action = commande.get("action")
-            if action not in ("relais", "led", "etat"):
+            if action not in ("relais", "etat", "identifiant"):
                 raise ValueError("Action inconnue.")
             commande_id = commande.get("commande_id")
             if commande_id is not None:
                 if not isinstance(commande_id, str):
                     raise ValueError("commande_id doit être un UUID.")
                 uuid.UUID(commande_id)
-            if action != "etat":
+            if action == "identifiant":
+                valeur = commande.get("valeur")
+                if not isinstance(valeur, str) or not re.fullmatch(r"[0-9A-F]{8}", valeur):
+                    raise ValueError("Identifiant serveur invalide.")
+                self.id_serveur = valeur
+                print(f"Identifiant serveur reçu : {valeur}", flush=True)
+            elif action == "relais":
                 if commande_id is None or type(commande.get("valeur")) is not bool:
                     raise ValueError("Un UUID et une valeur booléenne sont attendus.")
-                setattr(self, action, commande["valeur"])
+                self.relais = commande["valeur"]
         except (ValueError, UnicodeError) as erreur:
             print(f"Commande ignorée : {erreur}", flush=True)
             return
@@ -142,7 +149,8 @@ class SimulateurPrise:
             "broker": f"{self.options.host}:{self.options.port}",
             "connectee": self.pret and self.client.is_connected(),
             "relais": self.relais,
-            "led": self.led,
+            "led": self.relais,
+            "id_serveur": self.id_serveur,
             "temperature": self.temperature,
             "origine": self.derniere_origine,
             "derniere_publication": self.derniere_publication,
@@ -151,8 +159,15 @@ class SimulateurPrise:
     def commande_locale(self, action: str, valeur=None) -> None:
         if action == "bouton":
             self.relais = not self.relais
-        elif action in ("relais", "led") and type(valeur) is bool:
-            setattr(self, action, valeur)
+        elif action == "relais" and type(valeur) is bool:
+            self.relais = valeur
+        elif action == "reset":
+            # Appui long : le serveur retire la prise, elle redevient « détectée ».
+            self.relais = False
+            self.id_serveur = None
+            self._publier("disponibilite", "reset")
+            self.boot_id = uuid.uuid4().hex
+            self.sequence = 0
         elif action == "temperature":
             self.temperature = temperature("inconnu" if valeur is None else str(valeur))
         else:
@@ -176,10 +191,12 @@ class SimulateurPrise:
             except argparse.ArgumentTypeError as erreur:
                 print(erreur, flush=True)
                 return
-        elif len(mots) == 2 and mots[0] in ("relais", "led") and mots[1] in ("on", "off"):
-            self.commande_locale(mots[0], mots[1] == "on")
+        elif mots == ["reset"]:
+            self.commande_locale("reset")
+        elif len(mots) == 2 and mots[0] == "relais" and mots[1] in ("on", "off"):
+            self.commande_locale("relais", mots[1] == "on")
         else:
-            print("Commandes : bouton | relais on/off | led on/off | temperature 45 | "
+            print("Commandes : bouton | relais on/off | reset | temperature 45 | "
                   "temperature inconnu | etat | quitter", flush=True)
 
     def executer(self) -> None:
@@ -233,8 +250,8 @@ class SimulateurPrise:
 
 def main(interface: bool = False) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--id", required=True, type=identifiant_prise,
-                        help="Identifiant de la prise déjà créée dans Django.")
+    parser.add_argument("--id", "--mac", dest="id", required=True, type=identifiant_prise,
+                        help="Adresse MAC simulée, par exemple 60:01:94:25:90:FD.")
     parser.add_argument("--host", default=os.environ.get("MQTT_HOST", "130.61.213.241"))
     parser.add_argument("--port", type=int, default=os.environ.get("MQTT_PORT", "20082"))
     parser.add_argument("--username", default=os.environ.get("MQTT_USERNAME", ""),

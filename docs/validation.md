@@ -15,15 +15,15 @@ essai, le résultat, la version du code et une capture ou un journal utile.
 | 2 | 18 | Modifier les deux plages sur le site ; constater qu'elles sont conservées après redémarrage. |
 | 2 | 19 et 20 | Vérifier le mot de passe, l'accès anonyme refusé et HTTPS avec un certificat accepté par le navigateur. |
 | 2 | 21 | Refuser une connexion MQTT anonyme ; faire fonctionner les deux prises sur le broker privé. |
-| 3 | 22 et 23 | Tester toutes les LED ON, toutes OFF et les états mixtes après commandes individuelles depuis le site et Android. |
+| 3 | 22 et 23 | Tester « toutes les prises » ON, OFF et les états mixtes après commandes individuelles depuis le site et Android (les LED suivent les relais). |
 | 3 | 24 à 27 | Afficher la température en série, sur le site et sur Android ; pendant la conversion du DS18B20, vérifier que bouton et MQTT restent réactifs. |
 | 3 | 28 | Partir d'une prise sans configuration, choisir le WiFi depuis son AP puis constater sa connexion en STA. |
 | 3 | 29 | Se connecter depuis Android avec un utilisateur/mot de passe ; refuser un mot de passe faux et un jeton révoqué. |
 | 3 | 30 | Modifier les deux plages depuis Android et vérifier les valeurs sur le site. |
-| 4 | 31 à 34 | Changer le relais, puis franchir le seuil de température : notification Android et indicateurs web/Android. Distinguer essai application ouverte et éventuel push application fermée. |
+| 4 | 31 à 34 | Changer le relais, puis franchir le seuil de température : notification Android et indicateurs web/Android. Vérifier aussi la notification Pushbullet application fermée. |
 | 4 | 35 et 36 | Recevoir un mail et un SMS pour un nouvel épisode de dépassement, sans nouvel envoi à chaque mesure. |
-| 5 | 37 et 38 | Observer l'identifiant de 8 caractères attribué par le serveur, couper l'alimentation et retrouver le même identifiant. |
-| 5 | 39 | Faire un appui long : relais OFF, retour AP, ancienne configuration effacée puis nouvel identifiant après réinstallation. |
+| 5 | 37 et 38 | Ajouter la prise par sa MAC depuis le site ou Android, observer l'identifiant de 8 caractères reçu (moniteur série), couper l'alimentation et retrouver le même identifiant. |
+| 5 | 39 | Faire un appui long : relais OFF, retour AP, prise retirée du site puis nouvel identifiant après un nouvel ajout. |
 | 5 | 40 | Renommer depuis le site et Android ; vérifier que l'identifiant en base reste inchangé. |
 
 Les points annoncés sont CdC1 : 350, CdC2 : 270, CdC3 : 260, CdC4 : 170,
@@ -44,12 +44,12 @@ de points individuels renseignés ; ne pas leur attribuer un score inventé.
 | Commande manuelle pendant une plage | Valeur manuelle conservée jusqu'à la prochaine transition programmée définie dans l'architecture. |
 | Température invalide ou capteur absent | Température inconnue affichée ; aucune fausse mesure normale. |
 | Dépassement prolongé | Un seul événement par épisode ; reprises d'envoi bornées pour mail et SMS. |
-| Réponse d'installation perdue | Nouvelle demande avec le même nonce : même identifiant et une seule ligne en base. |
+| Identifiant perdu par la prise | Le Pi renvoie l'identifiant tant que l'état de la prise ne le contient pas. |
 | Commande globale partiellement confirmée | Erreur signalée, états confirmés conservés et résultat mixte ou inconnu affiché. |
 
 Les tests du serveur couvrent les formulaires Django, les horaires, les
 commandes MQTT du mobile et les alertes. Le projet App Inventor est raccordé
-en MQTT/TLS. L'installation automatique est implémentée côté serveur et firmware.
+en MQTT simple ou MQTT/TLS. L'ajout des prises par adresse MAC est implémenté côté serveur, firmware et application.
 La [recette CdC2 à CdC5](recette-cdc2-a-cdc5.md) décrit les essais restant sur
 téléphone, avec les prises physiques et avec les fournisseurs d'alertes.
 

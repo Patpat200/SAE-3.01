@@ -1185,7 +1185,7 @@
                 <field name="PROCNAME">Informer</field>
                 <value name="ARG0">
                   <block type="text" id="mqtt_47">
-                    <field name="TEXT">Indique une adresse TLS comme mqtts://broker.exemple.fr:8883/.</field>
+                    <field name="TEXT">Indique une adresse comme mqtt://130.61.213.241:20082/ ou mqtts://broker:8883/.</field>
                   </block>
                 </value>
               </block>
@@ -1666,7 +1666,7 @@
               </block>
             </value>
             <statement name="DO0">
-              <block type="lexical_variable_set" id="b427">
+              <block type="component_set_get" id="mac_40"><mutation component_type="ListPicker" instance_name="AjouterPrise" is_generic="false" property_name="Elements" set_or_get="set" /><field name="COMPONENT_SELECTOR">AjouterPrise</field><field name="PROP">Elements</field><value name="VALUE"><block type="dictionaries_lookup" id="mac_41"><value name="DICT"><block type="lexical_variable_get" id="mac_42"><field name="VAR">document</field></block></value><value name="KEY"><block type="text" id="mac_43"><field name="TEXT">detectees_mac</field></block></value><value name="NOTFOUND"><block type="lists_create_with" id="mac_44"><mutation items="0" /></block></value></block></value><next><block type="component_set_get" id="mac_45"><mutation component_type="VerticalArrangement" instance_name="NouvellePrise" is_generic="false" property_name="Visible" set_or_get="set" /><field name="COMPONENT_SELECTOR">NouvellePrise</field><field name="PROP">Visible</field><value name="VALUE"><block type="math_compare" id="mac_46"><field name="OP">GT</field><value name="A"><block type="lists_length" id="mac_47"><value name="LIST"><block type="component_set_get" id="mac_48"><mutation component_type="ListPicker" instance_name="AjouterPrise" is_generic="false" property_name="Elements" set_or_get="get" /><field name="COMPONENT_SELECTOR">AjouterPrise</field><field name="PROP">Elements</field></block></value></block></value><value name="B"><block type="math_number" id="mac_49"><field name="NUM">0</field></block></value></block></value><next><block type="lexical_variable_set" id="b427">
                 <field name="VAR">global candidats</field>
                 <value name="VALUE">
                   <block type="dictionaries_lookup" id="b426">
@@ -2056,7 +2056,7 @@
                   </block>
                 </next>
               </block>
-            </statement>
+            </next></block></next></block></statement>
             <next>
               <block type="controls_if" id="b513">
                 <mutation else="1" />
@@ -3546,7 +3546,7 @@
                                 </value>
                                 <value name="THENRETURN">
                                   <block type="text" id="b798">
-                                    <field name="TEXT">LED globales · état incomplet</field>
+                                    <field name="TEXT">Prises · état incomplet</field>
                                   </block>
                                 </value>
                                 <value name="ELSERETURN">
@@ -3596,7 +3596,7 @@
                                     </value>
                                     <value name="THENRETURN">
                                       <block type="text" id="b808">
-                                        <field name="TEXT">LED toutes ON · tout éteindre</field>
+                                        <field name="TEXT">Toutes allumées · tout éteindre</field>
                                       </block>
                                     </value>
                                     <value name="ELSERETURN">
@@ -3618,12 +3618,12 @@
                                         </value>
                                         <value name="THENRETURN">
                                           <block type="text" id="b812">
-                                            <field name="TEXT">LED toutes OFF · tout allumer</field>
+                                            <field name="TEXT">Toutes éteintes · tout allumer</field>
                                           </block>
                                         </value>
                                         <value name="ELSERETURN">
                                           <block type="text" id="b813">
-                                            <field name="TEXT">LED mixtes · tout allumer</field>
+                                            <field name="TEXT">Prises mixtes · tout allumer</field>
                                           </block>
                                         </value>
                                       </block>
@@ -3634,7 +3634,7 @@
                             </value>
                             <value name="ELSERETURN">
                               <block type="text" id="b817">
-                                <field name="TEXT">Toutes les LED</field>
+                                <field name="TEXT">Toutes les prises</field>
                               </block>
                             </value>
                           </block>
@@ -3824,7 +3824,7 @@
                         </value>
                         <value name="ADD2">
                           <block type="text" id="b848">
-                            <field name="TEXT">   LED : </field>
+                            <field name="TEXT">   LED témoin : </field>
                           </block>
                         </value>
                         <value name="ADD3">
@@ -4953,7 +4953,7 @@
                     </value>
                     <value name="VALUE">
                       <block type="text" id="b1044">
-                        <field name="TEXT">led_toutes</field>
+                        <field name="TEXT">toutes</field>
                       </block>
                     </value>
                   </block>
@@ -5718,9 +5718,7 @@
                   </block>
                 </value>
                 <value name="PIECE">
-                  <block type="text" id="tcp_15">
-                    <field name="TEXT">mqtts://</field>
-                  </block>
+                  <block type="controls_choose" id="mac_1"><value name="TEST"><block type="logic_compare" id="mac_2"><field name="OP">EQ</field><value name="A"><block type="text_starts_at" id="mac_3"><value name="TEXT"><block type="text_trim" id="mac_4"><field name="MODE">BOTH</field><value name="TEXT"><block type="lexical_variable_get" id="mac_5"><field name="VAR">adresse</field></block></value></block></value><value name="PIECE"><block type="text" id="mac_6"><field name="TEXT">mqtt://</field></block></value></block></value><value name="B"><block type="math_number" id="mac_7"><field name="NUM">1</field></block></value></block></value><value name="THENRETURN"><block type="text" id="mac_8"><field name="TEXT">mqtt://</field></block></value><value name="ELSERETURN"><block type="text" id="mac_9"><field name="TEXT">mqtts://</field></block></value></block>
                 </value>
               </block>
             </value>
@@ -6236,9 +6234,7 @@
                                                               <block type="text_join" id="tcp_122">
                                                                 <mutation items="2" />
                                                                 <value name="ADD0">
-                                                                  <block type="text" id="tcp_115">
-                                                                    <field name="TEXT">mqtts://</field>
-                                                                  </block>
+                                                                  <block type="controls_choose" id="mac_10"><value name="TEST"><block type="logic_compare" id="mac_11"><field name="OP">EQ</field><value name="A"><block type="text_starts_at" id="mac_12"><value name="TEXT"><block type="text_trim" id="mac_13"><field name="MODE">BOTH</field><value name="TEXT"><block type="lexical_variable_get" id="mac_14"><field name="VAR">adresse</field></block></value></block></value><value name="PIECE"><block type="text" id="mac_15"><field name="TEXT">mqtt://</field></block></value></block></value><value name="B"><block type="math_number" id="mac_16"><field name="NUM">1</field></block></value></block></value><value name="THENRETURN"><block type="text" id="mac_17"><field name="TEXT">mqtt://</field></block></value><value name="ELSERETURN"><block type="text" id="mac_18"><field name="TEXT">mqtts://</field></block></value></block>
                                                                 </value>
                                                                 <value name="ADD1">
                                                                   <block type="lists_select_item" id="tcp_121">
@@ -6290,9 +6286,7 @@
                                                               <block type="text_join" id="tcp_134">
                                                                 <mutation items="3" />
                                                                 <value name="ADD0">
-                                                                  <block type="text" id="tcp_126">
-                                                                    <field name="TEXT">mqtts://</field>
-                                                                  </block>
+                                                                  <block type="controls_choose" id="mac_19"><value name="TEST"><block type="logic_compare" id="mac_20"><field name="OP">EQ</field><value name="A"><block type="text_starts_at" id="mac_21"><value name="TEXT"><block type="text_trim" id="mac_22"><field name="MODE">BOTH</field><value name="TEXT"><block type="lexical_variable_get" id="mac_23"><field name="VAR">adresse</field></block></value></block></value><value name="PIECE"><block type="text" id="mac_24"><field name="TEXT">mqtt://</field></block></value></block></value><value name="B"><block type="math_number" id="mac_25"><field name="NUM">1</field></block></value></block></value><value name="THENRETURN"><block type="text" id="mac_26"><field name="TEXT">mqtt://</field></block></value><value name="ELSERETURN"><block type="text" id="mac_27"><field name="TEXT">mqtts://</field></block></value></block>
                                                                 </value>
                                                                 <value name="ADD1">
                                                                   <block type="lists_select_item" id="tcp_132">
@@ -6761,11 +6755,9 @@
                 </value>
                 <value name="B">
                   <block type="logic_operation" id="auth_tls_credentials">
-                    <field name="OP">AND</field>
+                    <field name="OP">OR</field>
                     <value name="A">
-                      <block type="logic_negate" id="auth_tls_utilisateur_present">
-                        <value name="BOOL">
-                          <block type="logic_compare" id="auth_tls_utilisateur_cmp">
+                      <block type="logic_compare" id="auth_tls_utilisateur_cmp">
                             <field name="OP">EQ</field>
                             <value name="A">
                               <block type="dictionaries_lookup" id="auth_tls_utilisateur_lookup">
@@ -6792,8 +6784,6 @@
                               </block>
                             </value>
                           </block>
-                        </value>
-                      </block>
                     </value>
                     <value name="B">
                       <block type="logic_negate" id="auth_tls_mot_de_passe_present">
@@ -6972,9 +6962,7 @@
                         <field name="COMPONENT_SELECTOR">MqttNatif</field>
                         <field name="PROP">Protocol</field>
                         <value name="VALUE">
-                          <block type="text" id="tcp_256">
-                            <field name="TEXT">TLS</field>
-                          </block>
+                          <block type="controls_choose" id="mac_28"><value name="TEST"><block type="logic_compare" id="mac_29"><field name="OP">EQ</field><value name="A"><block type="text_starts_at" id="mac_30"><value name="TEXT"><block type="text_trim" id="mac_31"><field name="MODE">BOTH</field><value name="TEXT"><block type="dictionaries_lookup" id="mac_32"><value name="DICT"><block type="lexical_variable_get" id="mac_33"><field name="VAR">demande</field></block></value><value name="KEY"><block type="text" id="mac_34"><field name="TEXT">adresse</field></block></value><value name="NOTFOUND"><block type="text" id="mac_35"><field name="TEXT" /></block></value></block></value></block></value><value name="PIECE"><block type="text" id="mac_36"><field name="TEXT">mqtt://</field></block></value></block></value><value name="B"><block type="math_number" id="mac_37"><field name="NUM">1</field></block></value></block></value><value name="THENRETURN"><block type="text" id="mac_38"><field name="TEXT">TCP</field></block></value><value name="ELSERETURN"><block type="text" id="mac_39"><field name="TEXT">TLS</field></block></value></block>
                         </value>
                         <next>
                           <block type="component_set_get" id="tcp_259">
@@ -7109,7 +7097,7 @@
                 <field name="PROCNAME">Echec</field>
                 <value name="ARG0">
                   <block type="text" id="tcp_280">
-                    <field name="TEXT">Vérifie l’adresse TLS et renseigne le compte MQTT Android.</field>
+                    <field name="TEXT">Vérifie l’adresse (mqtt:// ou mqtts://) et, si besoin, le mot de passe MQTT.</field>
                   </block>
                 </value>
               </block>
@@ -8316,6 +8304,132 @@
             </value>
           </block>
         </next>
+      </block>
+    </statement>
+  </block>
+<block type="component_event" id="mac_50" x="35" y="9000">
+    <mutation component_type="ListPicker" instance_name="AjouterPrise" is_generic="false" event_name="AfterPicking" />
+    <field name="COMPONENT_SELECTOR">AjouterPrise</field>
+    <statement name="DO">
+      <block type="controls_if" id="mac_51">
+        <mutation else="1" />
+        <value name="IF0">
+          <block type="logic_compare" id="mac_52">
+            <field name="OP">EQ</field>
+            <value name="A">
+              <block type="text_trim" id="mac_53">
+                <field name="MODE">BOTH</field>
+                <value name="TEXT">
+                  <block type="component_set_get" id="mac_54">
+                    <mutation component_type="TextBox" instance_name="NomNouvelle" is_generic="false" property_name="Text" set_or_get="get" />
+                    <field name="COMPONENT_SELECTOR">NomNouvelle</field>
+                    <field name="PROP">Text</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="B">
+              <block type="text" id="mac_55">
+                <field name="TEXT" />
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="procedures_callnoreturn" id="mac_56">
+            <mutation name="Informer">
+              <arg name="message" />
+            </mutation>
+            <field name="PROCNAME">Informer</field>
+            <value name="ARG0">
+              <block type="text" id="mac_57">
+                <field name="TEXT">Saisis d’abord un nom pour la nouvelle prise.</field>
+              </block>
+            </value>
+          </block>
+        </statement>
+        <statement name="ELSE">
+          <block type="procedures_callnoreturn" id="mac_58">
+            <mutation name="Envoyer">
+              <arg name="commande" />
+              <arg name="portee" />
+            </mutation>
+            <field name="PROCNAME">Envoyer</field>
+            <value name="ARG0">
+              <block type="dictionaries_create_with" id="mac_59">
+                <mutation items="3" />
+                <value name="ADD0">
+                  <block type="pair" id="mac_60">
+                    <value name="KEY">
+                      <block type="text" id="mac_61">
+                        <field name="TEXT">action</field>
+                      </block>
+                    </value>
+                    <value name="VALUE">
+                      <block type="text" id="mac_62">
+                        <field name="TEXT">ajouter</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="ADD1">
+                  <block type="pair" id="mac_63">
+                    <value name="KEY">
+                      <block type="text" id="mac_64">
+                        <field name="TEXT">mac</field>
+                      </block>
+                    </value>
+                    <value name="VALUE">
+                      <block type="component_set_get" id="mac_65">
+                        <mutation component_type="ListPicker" instance_name="AjouterPrise" is_generic="false" property_name="Selection" set_or_get="get" />
+                        <field name="COMPONENT_SELECTOR">AjouterPrise</field>
+                        <field name="PROP">Selection</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="ADD2">
+                  <block type="pair" id="mac_66">
+                    <value name="KEY">
+                      <block type="text" id="mac_67">
+                        <field name="TEXT">nom</field>
+                      </block>
+                    </value>
+                    <value name="VALUE">
+                      <block type="text_trim" id="mac_68">
+                        <field name="MODE">BOTH</field>
+                        <value name="TEXT">
+                          <block type="component_set_get" id="mac_69">
+                            <mutation component_type="TextBox" instance_name="NomNouvelle" is_generic="false" property_name="Text" set_or_get="get" />
+                            <field name="COMPONENT_SELECTOR">NomNouvelle</field>
+                            <field name="PROP">Text</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="ARG1">
+              <block type="text" id="mac_70">
+                <field name="TEXT">toutes</field>
+              </block>
+            </value>
+            <next>
+              <block type="component_set_get" id="mac_71">
+                <mutation component_type="TextBox" instance_name="NomNouvelle" is_generic="false" property_name="Text" set_or_get="set" />
+                <field name="COMPONENT_SELECTOR">NomNouvelle</field>
+                <field name="PROP">Text</field>
+                <value name="VALUE">
+                  <block type="text" id="mac_72">
+                    <field name="TEXT" />
+                  </block>
+                </value>
+              </block>
+            </next>
+          </block>
+        </statement>
       </block>
     </statement>
   </block>

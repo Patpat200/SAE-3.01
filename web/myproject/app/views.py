@@ -7,6 +7,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
 from app.models import Evenement, Prise
+from app.services.mobile import prises_detectees
 from app.services.prises import commander
 
 
@@ -16,14 +17,13 @@ from app.services.prises import commander
 @require_GET
 def etats_prises(request: HttpRequest) -> JsonResponse:
     """Actualise les indicateurs sans remplacer les formulaires en cours de saisie."""
-    return JsonResponse({"prises": [
+    return JsonResponse({"detectees": prises_detectees(), "prises": [
         {
             "id": prise.pk,
             "nom": prise.nom,
             "identifiant_mqtt": prise.identifiant_mqtt,
             "en_ligne": prise.en_ligne,
             "relais": prise.relais,
-            "led": prise.led,
             "programme": prise.programme,
             "temperature": prise.temperature,
             "alerte_temperature": prise.alerte_temperature,
@@ -33,13 +33,13 @@ def etats_prises(request: HttpRequest) -> JsonResponse:
     ]})
 
 
-def etat_leds(prises: list[Prise]) -> str:
-    """Donne l'état du bouton qui commande toutes les LED."""
+def etat_global(prises: list[Prise]) -> str:
+    """État du bouton « toutes les prises » (CdC3.1) : il suit les actions individuelles."""
     if not prises or any(not prise.en_ligne for prise in prises):
         return "inconnu"
-    if all(prise.led for prise in prises):
+    if all(prise.relais for prise in prises):
         return "toutes ON"
-    if any(prise.led for prise in prises):
+    if any(prise.relais for prise in prises):
         return "mixtes"
     return "toutes OFF"
 
@@ -73,6 +73,7 @@ def home(request: HttpRequest) -> HttpResponse:
                 prise.plage2 = plage
     return render(request, "app/home.html", {
         "prises": prises,
-        "led_global": etat_leds(prises),
+        "etat_global": etat_global(prises),
+        "detectees": prises_detectees(),
         "evenements": Evenement.objects.select_related("prise")[:10],
     })

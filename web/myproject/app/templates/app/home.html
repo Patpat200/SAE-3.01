@@ -3,29 +3,45 @@
 {% block content %}
 <section>
   <h2>État des prises</h2>
-  <p>LED : <span id="led-global" class="etat-badge{% if led_global == 'toutes ON' %} is-active{% endif %}">{{ led_global }}</span>. Les états s’actualisent automatiquement.</p>
+  <p>Toutes les prises : <span id="etat-global" class="etat-badge{% if etat_global == 'toutes ON' %} is-active{% endif %}">{{ etat_global }}</span>. Les états s’actualisent automatiquement.</p>
   <p id="erreur-etats" class="error" role="status" hidden>Actualisation interrompue. Les états affichés peuvent être anciens.</p>
   {% if perms.app.change_prise and prises %}
-  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="led_toutes">
-    <button name="valeur" value="true">Toutes les LED ON</button>
-    <button name="valeur" value="false">Toutes les LED OFF</button>
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="toutes">
+    <button name="valeur" value="true">Allumer toutes les prises</button>
+    <button name="valeur" value="false">Éteindre toutes les prises</button>
   </form>{% endif %}
   <p><a href="{% url 'home' %}">Actualiser les états</a></p>
 </section>
+{% if perms.app.change_prise %}
+<section>
+  <h2>Ajouter une prise</h2>
+  <p>Branche la prise et connecte-la au Wi-Fi : elle apparaît ici toute seule avec son adresse MAC.</p>
+  <ul id="detectees">
+  {% for detectee in detectees %}
+    <li><form method="post">{% csrf_token %}<input type="hidden" name="action" value="ajouter">
+      <input type="hidden" name="mac" value="{{ detectee.mac }}">
+      <code>{{ detectee.mac }}</code>
+      <label>Nom <input name="nom" required maxlength="80" placeholder="Salon"></label>
+      <button>Ajouter</button></form></li>
+  {% empty %}<li>Aucune nouvelle prise détectée.</li>{% endfor %}
+  </ul>
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="ajouter">
+    <label>Adresse MAC <input name="mac" required placeholder="60:01:94:25:90:FD" maxlength="17"></label>
+    <label>Nom <input name="nom" required maxlength="80"></label>
+    <button>Ajouter manuellement</button>
+  </form>
+</section>
+{% endif %}
 <div class="prises">
 {% for prise in prises %}
 <section data-prise-id="{{ prise.id }}">
   <h2 data-nom>{{ prise.nom }}</h2>
-  <p><span data-mqtt-id>{{ prise.identifiant_mqtt|default:"Identifiant MQTT à configurer" }}</span> · <strong data-connection class="etat-badge{% if prise.en_ligne %} is-active{% endif %}">{% if prise.en_ligne %}En ligne{% else %}Hors ligne{% endif %}</strong></p>
-  {% if request.user.is_staff and perms.app.change_prise %}
-  <p><a href="{% url 'admin:app_prise_change' prise.pk %}">Configurer l’identifiant MQTT</a></p>
-  {% endif %}
+  <p>Identifiant <code>{{ prise.id }}</code> · MAC <code data-mqtt-id>{{ prise.identifiant_mqtt }}</code> · <strong data-connection class="etat-badge{% if prise.en_ligne %} is-active{% endif %}">{% if prise.en_ligne %}En ligne{% else %}Hors ligne{% endif %}</strong></p>
   <div class="prise-status {% if not prise.en_ligne %}is-unknown{% elif prise.relais %}is-on{% else %}is-off{% endif %}" data-status>
     <span class="power-indicator" aria-hidden="true"></span>
     <div><strong class="power-state" data-power role="status">{% if not prise.en_ligne %}ÉTAT INCONNU{% elif prise.relais %}ALLUMÉE{% else %}ÉTEINTE{% endif %}</strong>
       <p data-power-detail>{% if prise.en_ligne %}{% if prise.relais %}Relais fermé · sortie alimentée{% else %}Relais ouvert · sortie coupée{% endif %}{% elif prise.derniere_vue %}Dernier état reçu : {{ prise.relais|yesno:'allumée,éteinte' }}{% else %}Aucun état reçu{% endif %}</p></div>
   </div>
-  <p>LED : <strong data-led class="etat-badge{% if prise.en_ligne and prise.led %} is-active{% endif %}">{% if prise.en_ligne %}{{ prise.led|yesno:'allumée,éteinte' }}{% else %}inconnue{% endif %}</strong></p>
   <div class="temperature-prise">
     <span>Température</span>
     <strong data-temperature>{% if prise.temperature != None %}{{ prise.temperature }} °C{% else %}Indisponible{% endif %}</strong>
@@ -38,11 +54,6 @@
     <input type="hidden" name="action" value="relais">
     <button name="valeur" value="true" {% if not prise.en_ligne %}disabled{% endif %}>Allumer</button>
     <button name="valeur" value="false" {% if not prise.en_ligne %}disabled{% endif %}>Éteindre</button>
-  </form>
-  <form method="post" data-sortie>{% csrf_token %}<input type="hidden" name="id" value="{{ prise.id }}">
-    <input type="hidden" name="action" value="led">
-    <button name="valeur" value="true" {% if not prise.en_ligne %}disabled{% endif %}>LED ON</button>
-    <button name="valeur" value="false" {% if not prise.en_ligne %}disabled{% endif %}>LED OFF</button>
   </form>
   <form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ prise.id }}">
     <input type="hidden" name="action" value="nom">
@@ -60,10 +71,13 @@
     <input type="hidden" name="action" value="programme">
     <button name="valeur" value="{{ prise.programme|yesno:'false,true' }}">{% if prise.programme %}Désactiver{% else %}Activer{% endif %} le programme</button>
   </form>
+  <form method="post" onsubmit="return confirm('Retirer cette prise ?');">{% csrf_token %}<input type="hidden" name="id" value="{{ prise.id }}">
+    <input type="hidden" name="action" value="supprimer"><button>Retirer la prise</button>
+  </form>
   {% endif %}
 </section>
 {% empty %}<section><h2>Aucune prise enregistrée</h2>
-<p>Ajoute une prise dans l'administration et reporte son identifiant dans le firmware.</p></section>
+<p>Ajoute une prise avec le formulaire « Ajouter une prise » ci-dessus.</p></section>
 {% endfor %}
 </div>
 <section><h2>Derniers événements</h2>

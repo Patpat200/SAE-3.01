@@ -77,7 +77,7 @@
         <section class="panel">
           <h2>Bouton physique</h2>
           <div class="buttons"><button class="primary" id="turn-on" disabled>Allumer</button><button class="secondary" id="turn-off" disabled>Éteindre</button></div>
-          <button class="wide secondary" id="toggle-led" disabled>Allumer la LED</button>
+          <button class="wide secondary" id="reset" disabled>Appui long (reset)</button>
         </section>
         <section class="panel">
           <h2>Sonde de température</h2>
@@ -96,7 +96,7 @@
   <script>
     const token = '__SIMULATEUR_TOKEN__';
     const byId = id => document.getElementById(id);
-    const controls = ['turn-on', 'turn-off', 'toggle-led', 'apply-temperature', 'remove-sensor'];
+    const controls = ['turn-on', 'turn-off', 'reset', 'apply-temperature', 'remove-sensor'];
     let current = null;
     let busy = false;
     let temperatureEdited = false;
@@ -116,7 +116,6 @@
       byId('power-detail').textContent = state.connectee ? (state.relais ? 'Relais fermé · sortie alimentée' : 'Relais ouvert · sortie coupée') : 'État de la sortie indisponible';
       byId('led').dataset.on = String(state.connectee && state.led);
       byId('led-label').textContent = state.connectee ? `LED ${state.led ? 'allumée' : 'éteinte'}` : 'LED inconnue';
-      byId('toggle-led').textContent = state.led ? 'Éteindre la LED' : 'Allumer la LED';
       byId('temperature-value').textContent = state.temperature === null ? 'Sonde débranchée' : `${state.temperature.toLocaleString('fr-FR')} °C`;
       if (!temperatureEdited && document.activeElement !== byId('temperature')) {
         byId('temperature').value = state.temperature ?? '';
@@ -175,7 +174,7 @@
 
     byId('turn-on').addEventListener('click', () => command('relais', true));
     byId('turn-off').addEventListener('click', () => command('relais', false));
-    byId('toggle-led').addEventListener('click', () => command('led', !current.led));
+    byId('reset').addEventListener('click', () => command('reset'));
     byId('remove-sensor').addEventListener('click', () => command('temperature', null));
     byId('temperature').addEventListener('input', () => { temperatureEdited = true; });
     byId('temperature-form').addEventListener('submit', event => {

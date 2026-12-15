@@ -17,13 +17,12 @@ cd web/myproject
 ../../.venv/bin/python manage.py runserver
 ```
 
-Ouvrir <http://127.0.0.1:8000/> et se connecter. Dans **Administration → Prises**,
-renseigner le nom et l’identifiant MQTT de chaque prise. L’identifiant doit
-correspondre aux huit caractères utilisés par son firmware dans le
-[topic MQTT](protocoles.md). La première prise utilise `104BB88E`. La fiche
-Prise 2 est à renseigner avec l’identifiant de son matériel.
-Le site permet de commander les relais et les LED, renommer les prises et
-régler deux plages quotidiennes. Le lien « Actualiser les états » recharge
+Ouvrir <http://127.0.0.1:8000/> et se connecter. Une prise branchée et
+connectée au Wi-Fi apparaît dans **Ajouter une prise** avec son adresse MAC :
+lui donner un nom suffit (l'adresse MAC peut aussi être saisie à la main).
+Le site permet de commander les relais (la LED de chaque prise suit son
+relais), allumer ou éteindre toutes les prises, renommer ou retirer une prise
+et régler deux plages quotidiennes. Le lien « Actualiser les états » recharge
 les dernières valeurs reçues. Une prise reste hors ligne tant qu'elle n'a
 pas envoyé d'état.
 

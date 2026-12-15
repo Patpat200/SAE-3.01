@@ -2,7 +2,7 @@
 
 Le serveur Django et l'application mobile échangent avec le broker MQTT.
 Le navigateur utilise des pages et des formulaires Django classiques.
-La première installation passe par la route HTTPS protégée `/installation/prise/`.
+Une prise est identifiée par son adresse MAC ; l'utilisateur l'ajoute depuis le site ou l'application.
 
 ```mermaid
 flowchart LR
@@ -12,7 +12,7 @@ flowchart LR
     IOT <--> BROKER["Mosquitto privé"]
     BROKER <--> PRISES["Prises ESP8266"]
     MOBILE["App Inventor : MQTT/TCP"] <--> BROKER
-    ALERTES["run_alertes : mail et SMS"] <--> DB
+    ALERTES["run_alertes : mail, SMS, Pushbullet"] <--> DB
 ```
 
 ## Fichiers utiles
@@ -58,4 +58,4 @@ fonction possède une docstring courte et une annotation de retour.
 Le [guide de lancement](serveur-django.md) et le [protocole MQTT](protocoles.md)
 décrivent l'utilisation. Le [projet App Inventor](../app/README-APP.md) contient
 le raccordement MQTT, à essayer sur téléphone. Le [firmware](../firmware/README.md)
-gère la première installation. Les LED GPIO facultatives du Pi restent à intégrer.
+publie sa MAC et garde l'identifiant donné par le serveur. Les LED GPIO facultatives du Pi restent à intégrer.

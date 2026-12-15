@@ -1,6 +1,7 @@
 (() => {
   const url = document.currentScript.dataset.url;
   const error = document.getElementById('erreur-etats');
+  const connues = [...document.querySelectorAll('#detectees input[name="mac"]')].map(i => i.value).sort().join(',');
 
   function badge(element, label, active) {
     element.textContent = label;
@@ -9,7 +10,7 @@
 
   function update(card, state) {
     card.querySelector('[data-nom]').textContent = state.nom;
-    card.querySelector('[data-mqtt-id]').textContent = state.identifiant_mqtt ?? 'Identifiant MQTT à configurer';
+    card.querySelector('[data-mqtt-id]').textContent = state.identifiant_mqtt ?? '';
     const status = card.querySelector('[data-status]');
     status.className = `prise-status ${state.en_ligne ? (state.relais ? 'is-on' : 'is-off') : 'is-unknown'}`;
     badge(card.querySelector('[data-connection]'), state.en_ligne ? 'En ligne' : 'Hors ligne', state.en_ligne);
@@ -18,7 +19,6 @@
       ? (state.relais ? 'Relais fermé · sortie alimentée' : 'Relais ouvert · sortie coupée')
       : (state.derniere_vue ? `Dernier état reçu : ${state.relais ? 'allumée' : 'éteinte'}` : 'Aucun état reçu');
     card.querySelector('[data-power-detail]').textContent = detail;
-    badge(card.querySelector('[data-led]'), state.en_ligne ? (state.led ? 'allumée' : 'éteinte') : 'inconnue', state.en_ligne && state.led);
     badge(card.querySelector('[data-programme]'), state.programme ? 'activé' : 'désactivé', state.programme);
     const temperatureConnue = state.temperature !== null;
     card.querySelector('[data-temperature]').textContent = temperatureConnue ? `${state.temperature.toLocaleString('fr-FR')} °C` : 'Indisponible';
@@ -33,16 +33,23 @@
     try {
       const response = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
       if (!response.ok || response.redirected) throw new Error('Session ou connexion interrompue.');
-      const { prises } = await response.json();
+      const { prises, detectees } = await response.json();
+      const nouvelles = detectees.map(d => d.mac).sort().join(',');
+      const ids = prises.map(p => p.id).sort().join(',');
+      const cartes = [...document.querySelectorAll('[data-prise-id]')].map(c => c.dataset.priseId).sort().join(',');
+      if ((nouvelles && nouvelles !== connues) || ids !== cartes) {
+        // Prise détectée, ajoutée ou retirée ailleurs (téléphone) : on recharge la page.
+        if (!document.activeElement || !document.activeElement.closest('form')) location.reload();
+      }
       for (const state of prises) {
         const card = document.querySelector(`[data-prise-id="${state.id}"]`);
         if (card) update(card, state);
       }
-      const global = document.getElementById('led-global');
-      const ledGlobal = !prises.length || prises.some(state => !state.en_ligne) ? 'inconnu'
-        : prises.every(state => state.led) ? 'toutes ON'
-        : prises.some(state => state.led) ? 'mixtes' : 'toutes OFF';
-      badge(global, ledGlobal, ledGlobal === 'toutes ON');
+      const global = document.getElementById('etat-global');
+      const etatGlobal = !prises.length || prises.some(state => !state.en_ligne) ? 'inconnu'
+        : prises.every(state => state.relais) ? 'toutes ON'
+        : prises.some(state => state.relais) ? 'mixtes' : 'toutes OFF';
+      badge(global, etatGlobal, etatGlobal === 'toutes ON');
       error.hidden = true;
     } catch (failure) {
       error.hidden = false;

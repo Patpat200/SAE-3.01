@@ -2,7 +2,7 @@
 
 from django.contrib import admin
 
-from .models import Commande, Evenement, Notification, PlageHoraire, Prise
+from .models import Commande, Evenement, Notification, PlageHoraire, Prise, PriseDetectee
 
 
 class PlageInline(admin.TabularInline):
@@ -81,3 +81,9 @@ class EvenementAdmin(JournalAdmin):
 class NotificationAdmin(JournalAdmin):
     """Résultat des envois de mails et de SMS."""
     list_display = ["evenement", "canal", "statut", "erreur"]
+
+
+@admin.register(PriseDetectee)
+class PriseDetecteeAdmin(JournalAdmin):
+    """Prises vues sur le broker mais pas encore ajoutées (ajout depuis le site ou l'application)."""
+    list_display = ["mac", "vue_le", "temperature"]

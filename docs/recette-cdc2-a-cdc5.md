@@ -14,14 +14,29 @@ le compte du Pi et `MQTT_CA_FILE` avec le fichier CA correspondant. Importer
 le projet [.aia](../app/PriseWifiSAE301.aia), compiler l'APK, puis se connecter
 avec le compte Android. Tester un mot de passe incorrect, puis le bon.
 Vérifier sur deux prises les commandes, les retours du bouton, les deux plages
-horaires, les LED collectives et les alertes dans l'app ouverte.
+horaires, le bouton « toutes les prises » et les alertes.
 
 ## Prises et installation
 
-Définir un jeton aléatoire `PRISE_INSTALLATION_TOKEN` dans l'environnement
-privé de Gunicorn. L'installation exige HTTPS et le même jeton côté firmware.
+Les prises s'identifient par leur adresse MAC : aucun jeton n'est nécessaire.
 Suivre [le guide firmware](../firmware/README.md) pour le DS18B20, le portail
-Wi-Fi, la conservation de l'identifiant après coupure et l'appui long.
+Wi-Fi, l'ajout depuis le site ou l'application, la conservation de
+l'identifiant après coupure et l'appui long.
+
+## Notifications Pushbullet
+
+Pushbullet affiche l'alerte de température sur le téléphone même quand
+l'application de la prise est fermée.
+
+1. Créer un compte sur <https://www.pushbullet.com> et installer l'application
+   **Pushbullet** sur le téléphone, connectée au même compte.
+2. Sur le site Pushbullet : **Settings → Account → Create Access Token**.
+   Copier le jeton (il commence par `o.`).
+3. Sur le Pi, ajouter `PUSHBULLET_TOKEN=o.xxxxx` dans `/etc/sae301/alertes.env`,
+   chargé par les deux services `sae301-iot` et `sae301-alertes`, puis les
+   redémarrer.
+4. Dans l'administration Django, régler le **seuil de température** de la
+   prise, puis tester avec `manage.py tester_alertes` ou en chauffant la sonde.
 
 ## Mail et SMS Free
 
@@ -35,6 +50,7 @@ Sur le Pi, créer `/etc/sae301/alertes.env` lisible par root uniquement :
 ```ini
 FREE_MOBILE_SMS_USER=
 FREE_MOBILE_SMS_KEY=
+PUSHBULLET_TOKEN=
 MAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
 SMTP_HOST=
 SMTP_PORT=587

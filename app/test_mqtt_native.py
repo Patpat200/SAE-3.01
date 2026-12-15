@@ -142,7 +142,8 @@ class Blocs:
         if kind == "dictionaries_lookup":
             return value("DICT").get(value("KEY"), value("NOTFOUND"))
         if kind == "controls_if":
-            branches = int(child(block, "mutation").get("elseif", "0")) + 1
+            mutation = child(block, "mutation")
+            branches = (int(mutation.get("elseif", "0")) if mutation is not None else 0) + 1
             for i in range(branches):
                 if value(f"IF{i}"):
                     self.statement(block, f"DO{i}", env)
@@ -190,10 +191,11 @@ class MqttNativeTests(unittest.TestCase):
         self.blocs = Blocs()
 
     def test_adresses_mqtt_et_entrees_invalides(self):
-        for address in (BROKER, BROKER.rstrip("/"), "mqtts://broker.local:8883/", "  " + BROKER + "  "):
+        for address in (BROKER, BROKER.rstrip("/"), "mqtts://broker.local:8883/", "  " + BROKER + "  ",
+                        "mqtt://pi:1883/", "mqtt://130.61.213.241:20082/", "mqtt://130.61.213.241:20082"):
             with self.subTest(address=address):
                 self.assertTrue(self.blocs.invoke("AdresseMqttValide", address))
-        for address in ("", "mqtt://pi:1883/", "130.61.213.241:20082", "ws://pi:9001/mqtt", "http://pi", "mqtt://",
+        for address in ("", "mqtts:/pi:1883/", "130.61.213.241:20082", "ws://pi:9001/mqtt", "http://pi", "mqtt://",
                         "mqtts://pi", "mqtt://:1883/", "mqtts://pi:0/", "mqtts://pi:65536/",
                         "mqtts://pi:18.5/", "mqtts://pi:bad/", "mqtts://pi:1883/path", "mqtt://u@pi:1883/",
                         "mqtts://pi:1883/?secret", "mqtts://pi :1883/", "mqtts://pi:NaN/", "mqtts://pi:1883/\nextra"):
@@ -215,6 +217,36 @@ class MqttNativeTests(unittest.TestCase):
         self.assertEqual(publication[0], "sae301/mobile/mobile-test/commande")
         self.assertEqual(json.loads(publication[1]), {"action": "etat"})
         self.assertEqual(publication[2:], [False, 0])
+
+    def test_broker_simple_sans_compte_en_tcp(self):
+        self.blocs.invoke("PontMqtt", {"action": "connexion", "adresse": "mqtt://130.61.213.241:20082/",
+                                      "utilisateur": "", "mot_de_passe": ""})
+        self.assertEqual(self.blocs.properties["Broker"], "130.61.213.241")
+        self.assertEqual(int(self.blocs.properties["Port"]), 20082)
+        self.assertEqual(self.blocs.properties["Protocol"], "TCP")
+        self.assertEqual(self.blocs.calls[-1], ("Connect", [True]))
+
+    def test_toutes_les_prises_et_plus_de_commande_led(self):
+        self.blocs.globals.update(occupe=False, donneesValides=True, prises=[{"id": "A"}, {"id": "B"}],
+                                  ledActives=0, ledInconnues=0)
+        self.blocs.properties.update(IsConnected=True, IsDisconnected=False)
+        evenement = next(b for b in self.blocs.root if b.get("type") == "component_event"
+                         and child(b, "mutation").get("instance_name") == "ToutesLED")
+        self.blocs.statement(evenement, "DO", {})
+        self.assertEqual(json.loads(self.blocs.calls[-1][1][1]), {"action": "toutes", "valeur": True})
+
+    def test_ajout_dune_prise_detectee(self):
+        self.blocs.globals.update(occupe=False, donneesValides=True)
+        self.blocs.properties.update(IsConnected=True, IsDisconnected=False, Selection="6001942590FD")
+        evenement = next(b for b in self.blocs.root if b.get("type") == "component_event"
+                         and child(b, "mutation").get("instance_name") == "AjouterPrise")
+        self.blocs.properties["Text"] = "  "
+        self.blocs.statement(evenement, "DO", {})
+        self.assertFalse(any(name == "PublishEx" for name, _ in self.blocs.calls))
+        self.blocs.properties["Text"] = " Salon "
+        self.blocs.statement(evenement, "DO", {})
+        self.assertEqual(json.loads(self.blocs.calls[-1][1][1]),
+                         {"action": "ajouter", "mac": "6001942590FD", "nom": "Salon"})
 
     def test_refuse_une_connexion_sans_compte(self):
         self.blocs.invoke("PontMqtt", {"action": "connexion", "adresse": BROKER,

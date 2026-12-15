@@ -1,6 +1,5 @@
 #include <ArduinoJson.h>
 #include <DallasTemperature.h>
-#include <ESP8266HTTPClient.h>
 #include <ESP8266WiFi.h>
 #include <LittleFS.h>
 #include <OneWire.h>
@@ -19,16 +18,34 @@ extern "C" {
 #include "config.example.h"
 #endif
 
-constexpr uint8_t RELAIS = 14, LED = 13, SONDE = 12, BOUTON = 0;
+// Broches : valeurs du PCB par défaut, modifiables dans sae301_config.h
+// (Feather HUZZAH du banc d'essai : LED 5, SONDE 4, BOUTON 13).
+#ifndef BROCHE_RELAIS
+#define BROCHE_RELAIS 14
+#endif
+#ifndef BROCHE_LED
+#define BROCHE_LED 13
+#endif
+#ifndef BROCHE_SONDE
+#define BROCHE_SONDE 12
+#endif
+#ifndef BROCHE_BOUTON
+#define BROCHE_BOUTON 0
+#endif
+constexpr uint8_t RELAIS = BROCHE_RELAIS, LED = BROCHE_LED, SONDE = BROCHE_SONDE, BOUTON = BROCHE_BOUTON;
 constexpr unsigned long PERIODE_ETAT = 10000, APPUI_LONG = 5000;
-constexpr char FICHIER_ID[] = "/id", FICHIER_NONCE[] = "/nonce";
+constexpr char FICHIER_ID[] = "/id";
 
 WiFiManager wifi;
-BearSSL::WiFiClientSecure liaison;
-PubSubClient mqtt(liaison);
+// MQTT simple si TRUSTED_CA est vide, MQTT/TLS sinon.
+WiFiClient liaisonSimple;
+BearSSL::WiFiClientSecure liaisonTls;
+PubSubClient mqtt;
 OneWire bus(SONDE);
 DallasTemperature sonde(&bus);
-String identifiant, bootId, topic;
+// identifiant = adresse MAC (topics MQTT) ; idServeur = identifiant à 8 caractères
+// donné par le serveur à l'ajout de la prise, gardé en flash (CdC5.1).
+String identifiant, idServeur, bootId, topic;
 bool relais = false, led = false, temperatureConnue = false, flashDisponible = false;
 bool provisionne = false, portailDemarre = false, boutonBrut = HIGH, boutonStable = HIGH;
 float temperature = 0;
@@ -78,6 +95,8 @@ void etat(const char* origine, const char* commande = nullptr) {
   if (!mqtt.connected()) return;
   StaticJsonDocument<384> doc;
   doc["id"] = identifiant;
+  if (idServeur.isEmpty()) doc["id_serveur"] = nullptr;
+  else doc["id_serveur"] = idServeur;
   doc["boot_id"] = bootId;
   doc["sequence"] = ++sequence;
   doc["origine"] = origine;
@@ -107,45 +126,26 @@ void commandeMqtt(char*, byte* octets, unsigned taille) {
     etat("commande", commande);
     return;
   }
+  if (strcmp(action, "identifiant") == 0) {
+    String id = demande["valeur"] | "";
+    if (hexadecimal(id, 8, true) && id != idServeur && (!flashDisponible || ecrireFlash(FICHIER_ID, id))) {
+      idServeur = id;
+      Serial.println("Identifiant serveur : " + idServeur);
+    }
+    etat("commande", commande);
+    return;
+  }
   // PubSubClient ne transmet pas le flag retained au callback. L'expiration
   // empêche l'exécution d'une ancienne commande livrée au réabonnement.
   if (!demande["expire_le"].is<unsigned long>() ||
       demande["expire_le"].as<unsigned long>() <= static_cast<unsigned long>(time(nullptr))) return;
   if (!demande["valeur"].is<bool>()) return;
   bool valeur = demande["valeur"].as<bool>();
-  if (strcmp(action, "relais") == 0) {
-    sortie(RELAIS, valeur);
-    sortie(LED, valeur);
-  } else if (strcmp(action, "led") == 0) {
-    sortie(LED, valeur);
-  } else {
-    return;
-  }
+  // La LED est seulement un témoin : elle suit toujours le relais.
+  if (strcmp(action, "relais") != 0) return;
+  sortie(RELAIS, valeur);
+  sortie(LED, valeur);
   etat("commande", commande);
-}
-
-bool installer() {
-  String nonce = lireFlash(FICHIER_NONCE, 32);
-  if (!hexadecimal(nonce, 32, false)) {
-    nonce = aleatoireHex();
-    if (!ecrireFlash(FICHIER_NONCE, nonce)) return false;
-  }
-  HTTPClient http;
-  if (!http.begin(liaison, SERVER_URL)) return false;
-  http.setTimeout(3000);
-  http.addHeader("Content-Type", "application/json");
-  http.addHeader("Authorization", String("Bearer ") + INSTALL_TOKEN);
-  int statut = http.POST(String("{\"nonce\":\"") + nonce + "\"}");
-  StaticJsonDocument<128> resultat;
-  bool valide = (statut == 200 || statut == 201) &&
-      http.getSize() > 0 && http.getSize() <= 128 &&
-      !deserializeJson(resultat, http.getString());
-  http.end();
-  if (!valide) return false;
-  String id = resultat["id"] | "";
-  if (!hexadecimal(id, 8, true) || !ecrireFlash(FICHIER_ID, id)) return false;
-  identifiant = id;
-  return true;
 }
 
 void traiterBouton(unsigned long maintenant) {
@@ -162,12 +162,16 @@ void traiterBouton(unsigned long maintenant) {
     sortie(RELAIS, false);
     sortie(LED, false);
     etat("bouton");
-    if (mqtt.connected()) mqtt.publish((topic + "/disponibilite").c_str(), "offline", true);
-    mqtt.disconnect();
-    if (flashDisponible) {
-      LittleFS.remove(FICHIER_ID);
-      LittleFS.remove(FICHIER_NONCE);
+    if (mqtt.connected()) {
+      // « reset » non conservé : le serveur retire la prise, elle sera
+      // de nouveau « détectée » et recevra un nouvel identifiant (CdC5.2).
+      mqtt.publish((topic + "/disponibilite").c_str(), "reset", false);
+      mqtt.publish((topic + "/disponibilite").c_str(), "offline", true);
+      mqtt.loop();
+      delay(200);
     }
+    mqtt.disconnect();
+    if (flashDisponible) LittleFS.remove(FICHIER_ID);
     wifi.resetSettings();
     ESP.restart();
   } else {
@@ -200,26 +204,34 @@ void setup() {
   sonde.setWaitForConversion(false);
   sonde.requestTemperatures();
   flashDisponible = LittleFS.begin();
-  if (flashDisponible) identifiant = lireFlash(FICHIER_ID, 8);
-  if (!hexadecimal(identifiant, 8, true)) identifiant = "";
+  if (flashDisponible) idServeur = lireFlash(FICHIER_ID, 8);
+  if (!hexadecimal(idServeur, 8, true)) idServeur = "";
+  WiFi.mode(WIFI_STA);
+  identifiant = WiFi.macAddress();
+  identifiant.replace(":", "");
+  identifiant.toUpperCase();
+  topic = "sae301/prises/" + identifiant;
   bootId = aleatoireHex();
-  provisionne = flashDisponible && strlen(TRUSTED_CA) > 0 &&
-      strcmp(INSTALL_TOKEN, "A_CONFIGURER") != 0 &&
-      strcmp(MQTT_PASSWORD, "A_CONFIGURER") != 0 &&
-      strcmp(AP_PASSWORD, "A_CONFIGURER") != 0 && strlen(AP_PASSWORD) >= 8;
+  Serial.println("\nAdresse MAC : " + identifiant + "  identifiant serveur : " +
+                 (idServeur.isEmpty() ? String("(pas encore ajoutée)") : idServeur));
+  provisionne = strcmp(AP_PASSWORD, "A_CONFIGURER") != 0 && strlen(AP_PASSWORD) >= 8;
   if (!provisionne) {
-    Serial.println("Configuration locale incomplète : bouton et sonde seulement.");
+    Serial.println("AP_PASSWORD manquant (8 caractères minimum) : bouton et sonde seulement.");
     return;
   }
-  static BearSSL::X509List ca(TRUSTED_CA);
-  liaison.setTrustAnchors(&ca);
-  liaison.setTimeout(3000);
+  if (strlen(TRUSTED_CA) > 0) {
+    static BearSSL::X509List ca(TRUSTED_CA);
+    liaisonTls.setTrustAnchors(&ca);
+    liaisonTls.setTimeout(3000);
+    mqtt.setClient(liaisonTls);
+  } else {
+    mqtt.setClient(liaisonSimple);
+  }
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setCallback(commandeMqtt);
   mqtt.setBufferSize(512);
   mqtt.setSocketTimeout(2);
   wifi.setConfigPortalBlocking(false);
-  WiFi.mode(WIFI_STA);
   WiFi.begin();
   configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
   debutWifi = millis();
@@ -246,11 +258,15 @@ void loop() {
   }
   if (time(nullptr) < 1700000000 || static_cast<long>(maintenant - prochaineConnexion) < 0) return;
   prochaineConnexion = maintenant + 10000;
-  if (identifiant.isEmpty() && !installer()) return;
-  topic = "sae301/prises/" + identifiant;
   String client = "sae301-prise-" + identifiant;
   String presence = topic + "/disponibilite";
-  if (!mqtt.connect(client.c_str(), MQTT_USER, MQTT_PASSWORD, presence.c_str(), 1, true, "offline")) return;
+  const char* utilisateur = strlen(MQTT_USER) ? MQTT_USER : nullptr;
+  const char* motDePasse = strlen(MQTT_PASSWORD) ? MQTT_PASSWORD : nullptr;
+  if (!mqtt.connect(client.c_str(), utilisateur, motDePasse, presence.c_str(), 1, true, "offline")) {
+    Serial.printf("MQTT %s:%d refusé (rc=%d)\n", MQTT_HOST, MQTT_PORT, mqtt.state());
+    return;
+  }
+  Serial.println("MQTT connecté");
   if (!mqtt.subscribe((topic + "/commande").c_str(), 1) ||
       !mqtt.publish(presence.c_str(), "online", true)) {
     mqtt.disconnect();

@@ -26,8 +26,11 @@ def valider_message(identifiant: str, donnees: dict) -> None:
         if not isinstance(commande_id, str):
             raise ValueError("Identifiant de commande invalide.")
         uuid.UUID(commande_id)
+    id_serveur = donnees.get("id_serveur")
+    if id_serveur is not None and not isinstance(id_serveur, str):
+        raise ValueError("id_serveur invalide.")
     temperature = donnees.get("temperature")
-    if temperature is not None and not -55 <= temperature <= 125:
+    if temperature is not None and (type(temperature) not in (int, float) or not -55 <= temperature <= 125):
         raise ValueError("Température invalide.")
 
 
@@ -49,7 +52,9 @@ def actualiser_alerte(prise: Prise) -> None:
         donnees={"temperature": prise.temperature, "seuil": prise.seuil_temperature})
     if alerte:
         lignes_free = ["Free Mobile"] if settings.FREE_MOBILE_SMS_USER and settings.FREE_MOBILE_SMS_KEY else []
-        for canal, destinataires in (("mail", settings.ALERT_EMAIL_TO), ("sms", lignes_free)):
+        pushbullet = ["Pushbullet"] if settings.PUSHBULLET_TOKEN else []
+        for canal, destinataires in (("mail", settings.ALERT_EMAIL_TO), ("sms", lignes_free),
+                                     ("pushbullet", pushbullet)):
             for destinataire in destinataires:
                 Notification.objects.get_or_create(evenement=evenement, canal=canal, destinataire=destinataire)
 
@@ -89,11 +94,7 @@ def confirmer_commande(prise: Prise, identifiant: str) -> None:
     ).first()
     if commande is None:
         return
-    if commande.action == "relais":
-        valeur = prise.relais
-    else:
-        valeur = prise.led
-    if valeur == commande.valeur:
+    if prise.relais == commande.valeur:
         commande.statut = "confirmee"
         commande.confirmee_le = timezone.now()
         commande.save()

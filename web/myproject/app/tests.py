@@ -66,13 +66,13 @@ class BaseTest(TestCase):
         cls.utilisateur = get_user_model().objects.create_superuser("louis", "", "mot-de-passe-test")
 
     def prise(self, identifiant="A1B2C301", **valeurs) -> Prise:
-        """Crée une prise joignable pour le test."""
-        return Prise.objects.create(id=identifiant, identifiant_mqtt=identifiant, nom="Lampe", connectee=True,
-            derniere_vue=timezone.now(), **valeurs)
+        """Crée une prise joignable pour le test. Son adresse MAC est « 6001 » + l'identifiant."""
+        return Prise.objects.create(id=identifiant, identifiant_mqtt="6001" + identifiant, nom="Lampe",
+            connectee=True, derniere_vue=timezone.now(), **valeurs)
 
     def message(self, prise, sequence=1, **valeurs) -> dict:
         """Prépare un message d'état MQTT."""
-        message = {"id": prise.pk, "boot_id": "boot1", "sequence": sequence,
+        message = {"id": prise.identifiant_mqtt, "id_serveur": prise.pk, "boot_id": "boot1", "sequence": sequence,
                    "commande_id": None, "origine": "periodique", "relais": False,
                    "led": False, "temperature": 22.4}
         message.update(valeurs)
@@ -90,26 +90,26 @@ class RetoursTests(BaseTest):
     def test_doublon_et_message_invalide_ignores(self) -> None:
         """Ignore les doublons et refuse les valeurs incorrectes."""
         prise = self.prise()
-        self.assertTrue(recevoir_etat(prise.pk, self.message(prise, relais=True)))
-        self.assertFalse(recevoir_etat(prise.pk, self.message(prise, relais=False)))
+        self.assertTrue(recevoir_etat(prise.identifiant_mqtt, self.message(prise, relais=True)))
+        self.assertFalse(recevoir_etat(prise.identifiant_mqtt, self.message(prise, relais=False)))
         self.assertTrue(Prise.objects.get().relais)
         for message in (self.message(prise, id="FFFFFFFF"), self.message(prise, temperature=float("nan")),
                         self.message(prise, relais=1), self.message(prise, sequence=-1)):
             with self.subTest(message=message), self.assertRaises(ValueError):
-                recevoir_etat(prise.pk, message)
+                recevoir_etat(prise.identifiant_mqtt, message)
 
     def test_confirmation_exige_uuid_valeur_et_prise(self) -> None:
         """Confirme seulement la commande qui correspond au retour de la prise."""
         prise = self.prise()
         commande = creer_commandes([prise], "relais", True)[0]
         Commande.objects.filter(pk=commande.pk).update(statut="envoyee")
-        recevoir_etat(prise.pk, self.message(prise, commande_id=str(commande.pk), origine="commande", relais=False))
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, commande_id=str(commande.pk), origine="commande", relais=False))
         commande.refresh_from_db()
         self.assertEqual(commande.statut, "envoyee")
-        recevoir_etat(prise.pk, self.message(prise, sequence=2, commande_id=str(uuid.uuid4()), origine="commande", relais=True))
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, sequence=2, commande_id=str(uuid.uuid4()), origine="commande", relais=True))
         commande.refresh_from_db()
         self.assertEqual(commande.statut, "envoyee")
-        recevoir_etat(prise.pk, self.message(prise, sequence=3, commande_id=str(commande.pk), origine="commande", relais=True))
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, sequence=3, commande_id=str(commande.pk), origine="commande", relais=True))
         commande.refresh_from_db()
         self.assertEqual(commande.statut, "confirmee")
 
@@ -119,7 +119,7 @@ class RetoursTests(BaseTest):
         commande = creer_commandes([prise], "relais", True)[0]
         Commande.objects.filter(pk=commande.pk).update(statut="envoyee", expire_le=timezone.now() - timedelta(seconds=1))
         expirer_commandes()
-        recevoir_etat(prise.pk, self.message(prise, commande_id=str(commande.pk), origine="commande", relais=True))
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, commande_id=str(commande.pk), origine="commande", relais=True))
         commande.refresh_from_db()
         self.assertEqual(commande.statut, "expiree")
         self.assertTrue(Prise.objects.get().relais)
@@ -129,19 +129,19 @@ class RetoursTests(BaseTest):
         prise = self.prise()
         creer_commandes([prise], "relais", True)
         with self.assertRaises(ValueError):
-            creer_commandes([prise], "led", True)
+            creer_commandes([prise], "relais", True)
 
     def test_disponibilite_retained_ne_valide_pas_presence(self) -> None:
         """Attend un état frais avant de considérer la prise en ligne."""
         prise = self.prise()
         transport = TransportTest()
         transport.messages.extend([("connexion", None, False),
-            (f"sae301/prises/{prise.pk}/disponibilite", b"online", True),
-            (f"sae301/prises/{prise.pk}/etat", json.dumps(self.message(prise)).encode(), True)])
+            (f"sae301/prises/{prise.identifiant_mqtt}/disponibilite", b"online", True),
+            (f"sae301/prises/{prise.identifiant_mqtt}/etat", json.dumps(self.message(prise)).encode(), True)])
         traiter_messages(transport)
         self.assertFalse(Prise.objects.get().en_ligne)
         self.assertEqual(transport.publications[0][1]["action"], "etat")
-        transport.messages.append((f"sae301/prises/{prise.pk}/etat", json.dumps(self.message(prise)).encode(), False))
+        transport.messages.append((f"sae301/prises/{prise.identifiant_mqtt}/etat", json.dumps(self.message(prise)).encode(), False))
         traiter_messages(transport)
         self.assertTrue(Prise.objects.get().en_ligne)
 
@@ -149,15 +149,15 @@ class RetoursTests(BaseTest):
         """Passe au message suivant après un JSON invalide."""
         prise = self.prise()
         transport = TransportTest()
-        transport.messages.extend([(f"sae301/prises/{prise.pk}/etat", b"invalid", False),
-            (f"sae301/prises/{prise.pk}/etat", json.dumps(self.message(prise)).encode(), False)])
+        transport.messages.extend([(f"sae301/prises/{prise.identifiant_mqtt}/etat", b"invalid", False),
+            (f"sae301/prises/{prise.identifiant_mqtt}/etat", json.dumps(self.message(prise)).encode(), False)])
         traiter_messages(transport)
         self.assertEqual(Prise.objects.get().temperature, 22.4)
 
     def test_commande_expiree_jamais_publiee(self) -> None:
         """Ne publie pas une commande dont le délai est dépassé."""
         prise = self.prise()
-        commande = creer_commandes([prise], "led", True)[0]
+        commande = creer_commandes([prise], "relais", True)[0]
         Commande.objects.filter(pk=commande.pk).update(expire_le=timezone.now() - timedelta(seconds=1))
         transport = TransportTest()
         distribuer_commandes(transport)
@@ -166,7 +166,7 @@ class RetoursTests(BaseTest):
     def test_prises_non_enregistrees_ne_sont_pas_creees_par_mqtt(self) -> None:
         """Ignore les états d'une prise qui n'est pas enregistrée."""
         prise = Prise(id="FFFFFFFF")
-        self.assertFalse(recevoir_etat(prise.pk, self.message(prise)))
+        self.assertFalse(recevoir_etat(prise.identifiant_mqtt, self.message(prise)))
         self.assertFalse(Prise.objects.exists())
 
     def test_etat_trop_ancien_passe_hors_ligne(self) -> None:
@@ -179,7 +179,7 @@ class RetoursTests(BaseTest):
     def test_coupure_et_nouveau_boot_rearment_programme(self) -> None:
         """Recalcule le programme après un redémarrage de la prise."""
         prise = self.prise(programme=True, programme_cible=True, boot_id="ancien", sequence=99)
-        recevoir_etat(prise.pk, self.message(prise, boot_id="nouveau", sequence=0))
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, boot_id="nouveau", sequence=0))
         prise.refresh_from_db()
         self.assertIsNone(prise.programme_cible)
         self.assertEqual(prise.sequence, 0)
@@ -247,19 +247,19 @@ class AlertesTests(BaseTest):
         """Crée une alerte par dépassement et attend le retour sous le seuil."""
         prise = self.prise(seuil_temperature=30)
         for sequence, temperature in enumerate((31, 32, None, 29, 28), 1):
-            recevoir_etat(prise.pk, self.message(prise, sequence=sequence, temperature=temperature))
+            recevoir_etat(prise.identifiant_mqtt, self.message(prise, sequence=sequence, temperature=temperature))
             if sequence < 5:
                 self.assertTrue(Prise.objects.get().alerte_temperature)
         self.assertFalse(Prise.objects.get().alerte_temperature)
         self.assertEqual(Evenement.objects.filter(type="temperature_haute").count(), 1)
         self.assertEqual(Notification.objects.count(), 2)
-        recevoir_etat(prise.pk, self.message(prise, sequence=6, temperature=31))
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, sequence=6, temperature=31))
         self.assertEqual(Notification.objects.count(), 4)
 
     def test_seuil_non_defini_ne_declenche_pas(self) -> None:
         """N'envoie pas d'alerte tant qu'aucun seuil n'est réglé."""
         prise = self.prise()
-        recevoir_etat(prise.pk, self.message(prise, temperature=100))
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, temperature=100))
         self.assertFalse(Notification.objects.exists())
 
     @override_settings(MAILERS={"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}},
@@ -267,7 +267,7 @@ class AlertesTests(BaseTest):
     def test_mail_envoye_une_fois(self) -> None:
         """Ne renvoie pas un mail qui a déjà été traité."""
         prise = self.prise(seuil_temperature=30)
-        recevoir_etat(prise.pk, self.message(prise, temperature=31))
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, temperature=31))
         envoyer_notifications()
         envoyer_notifications()
         self.assertEqual(len(mail.outbox), 1)
@@ -277,7 +277,7 @@ class AlertesTests(BaseTest):
     def test_sms_en_echec_pas_reessaye(self) -> None:
         """Note l'échec d'un SMS et ne relance pas automatiquement l'envoi."""
         prise = self.prise(seuil_temperature=30)
-        recevoir_etat(prise.pk, self.message(prise, temperature=31))
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, temperature=31))
         with patch("app.services.notifications.envoyer_sms_free", side_effect=OSError) as envoi:
             envoyer_notifications()
             envoyer_notifications()
@@ -306,33 +306,117 @@ class AlertesTests(BaseTest):
         self.assertIn("Prise été & bureau", donnees["msg"])
         self.assertEqual(Notification.objects.get().statut, "envoyee")
 
+    @override_settings(ALERT_EMAIL_TO=[], FREE_MOBILE_SMS_USER="", FREE_MOBILE_SMS_KEY="",
+                       PUSHBULLET_TOKEN="o.jeton-de-test")
+    def test_pushbullet_notification_telephone(self) -> None:
+        """Le dépassement de seuil part sur Pushbullet, même application fermée."""
+        prise = self.prise(seuil_temperature=30)
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, temperature=31))
+        with patch("app.services.notifications.build_opener") as construire:
+            ouvrir = construire.return_value.open
+            ouvrir.return_value.__enter__.return_value.status = 200
+            envoyer_notifications()
+            envoyer_notifications()
+        ouvrir.assert_called_once()
+        requete = ouvrir.call_args.args[0]
+        self.assertEqual(requete.full_url, "https://api.pushbullet.com/v2/pushes")
+        self.assertEqual(requete.get_header("Access-token"), "o.jeton-de-test")
+        donnees = json.loads(requete.data)
+        self.assertEqual(donnees["type"], "note")
+        self.assertIn("31", donnees["body"])
+        self.assertEqual(Notification.objects.get().canal, "pushbullet")
+        self.assertEqual(Notification.objects.get().statut, "envoyee")
 
-@override_settings(PRISE_INSTALLATION_TOKEN="jeton-de-test")
-class InstallationTests(TestCase):
-    endpoint = "/installation/prise/"
-    payload = {"nonce": "acb1234599ff1234567890abcedfa123"}
-    entetes = {"Authorization": "Bearer jeton-de-test"}
 
-    def installer(self, payload=None, **options):
-        return self.client.post(self.endpoint, self.payload if payload is None else payload,
-                                content_type="application/json", **options)
+class AjoutPrisesTests(BaseTest):
+    """Prises identifiées par leur adresse MAC et ajoutées sans l'administration."""
+    mac = "6001942590FD"
 
-    def test_installation_rejouable_et_nouvelle_installation(self):
-        options = dict(secure=True, headers=self.entetes)
-        premiere = self.installer(**options)
-        reprise = self.installer(**options)
-        autre = self.installer({"nonce": uuid.uuid4().hex}, **options)
-        self.assertEqual([premiere.status_code, reprise.status_code, autre.status_code], [201, 200, 201])
-        self.assertRegex(premiere.json()["id"], r"^[0-9A-F]{8}$")
-        self.assertEqual(premiere.json(), reprise.json())
-        self.assertNotEqual(premiere.json(), autre.json())
-        self.assertEqual(Prise.objects.count(), 2)
+    def etat_inconnu(self, mac=None, **valeurs) -> tuple:
+        """Message d'état d'une prise pas encore ajoutée (sans identifiant serveur)."""
+        mac = mac or self.mac
+        donnees = {"id": mac, "id_serveur": None, "boot_id": "b", "sequence": 1, "commande_id": None,
+                   "origine": "periodique", "relais": False, "led": False, "temperature": 21.5}
+        donnees.update(valeurs)
+        return (f"sae301/prises/{mac}/etat", json.dumps(donnees).encode(), False)
 
-    def test_installation_exige_tls_et_jeton(self):
-        self.assertEqual(self.installer(headers=self.entetes).status_code, 403)
-        self.assertEqual(self.installer(secure=True).status_code, 403)
-        self.assertEqual(self.installer({"nonce": "invalide"}, secure=True, headers=self.entetes).status_code, 400)
+    def test_prise_inconnue_detectee_puis_ajoutee_et_identifiant_envoye(self) -> None:
+        transport = TransportTest()
+        transport.messages.append(self.etat_inconnu())
+        traiter_messages(transport)
         self.assertFalse(Prise.objects.exists())
+        self.assertEqual(etat_mobile()["detectees"], [{"mac": self.mac, "temperature": 21.5}])
+
+        commander({"action": "ajouter", "mac": "60:01:94:25:90:fd", "nom": "Salon"})
+        prise = Prise.objects.get()
+        self.assertEqual(prise.identifiant_mqtt, self.mac)
+        self.assertRegex(prise.id, r"^[0-9A-F]{8}$")
+        self.assertEqual(etat_mobile()["detectees"], [])
+
+        transport.messages.append(self.etat_inconnu(sequence=2))
+        traiter_messages(transport)
+        self.assertTrue(Prise.objects.get().en_ligne)
+        mac, donnees = transport.publications[-1]
+        self.assertEqual((mac, donnees["action"], donnees["valeur"]), (self.mac, "identifiant", prise.id))
+
+        transport.publications.clear()
+        transport.messages.append(self.etat_inconnu(sequence=3, id_serveur=prise.id))
+        traiter_messages(transport)
+        self.assertEqual(transport.publications, [])
+
+    def test_ajout_depuis_le_telephone_et_doublon_refuse(self) -> None:
+        transport = TransportTest()
+        recevoir_commande_mobile(transport, "tel", {"action": "ajouter", "mac": self.mac, "nom": "Bureau"})
+        self.assertEqual(transport.topics[-1][1]["prises"][0]["nom"], "Bureau")
+        recevoir_commande_mobile(transport, "tel", {"action": "ajouter", "mac": self.mac, "nom": "Autre"})
+        self.assertIn("déjà", transport.topics[-1][1]["erreur"])
+        recevoir_commande_mobile(transport, "tel", {"action": "ajouter", "mac": "XYZ", "nom": "Autre"})
+        self.assertIn("MAC", transport.topics[-1][1]["erreur"])
+        self.assertEqual(Prise.objects.count(), 1)
+
+    def test_ajout_depuis_le_site(self) -> None:
+        self.client.force_login(self.utilisateur)
+        transport = TransportTest()
+        transport.messages.append(self.etat_inconnu())
+        traiter_messages(transport)
+        self.assertContains(self.client.get("/"), self.mac)
+        self.client.post("/", {"action": "ajouter", "mac": self.mac, "nom": "Cuisine"})
+        self.assertEqual(Prise.objects.get().nom, "Cuisine")
+        self.assertContains(self.client.get("/"), "Aucune nouvelle prise détectée")
+
+    def test_reset_bouton_retire_la_prise_puis_nouvel_identifiant(self) -> None:
+        commander({"action": "ajouter", "mac": self.mac, "nom": "Salon"})
+        ancien = Prise.objects.get().id
+        transport = TransportTest()
+        transport.messages.append((f"sae301/prises/{self.mac}/disponibilite", b"reset", True))
+        traiter_messages(transport)
+        self.assertTrue(Prise.objects.get().active)
+        transport.messages.append((f"sae301/prises/{self.mac}/disponibilite", b"reset", False))
+        traiter_messages(transport)
+        self.assertFalse(Prise.objects.get().active)
+        transport.messages.append(self.etat_inconnu(id_serveur=ancien))
+        traiter_messages(transport)
+        self.assertEqual(len(etat_mobile()["detectees"]), 1)
+        commander({"action": "ajouter", "mac": self.mac, "nom": "Salon"})
+        nouvelle = Prise.objects.get(active=True)
+        self.assertNotEqual(nouvelle.id, ancien)
+
+    def test_retirer_une_prise(self) -> None:
+        prise = self.prise()
+        commander({"action": "supprimer", "id": prise.id})
+        self.assertEqual(etat_mobile()["prises"], [])
+
+    def test_plus_aucune_commande_de_led(self) -> None:
+        prise = self.prise()
+        for action in ("led", "led_toutes"):
+            with self.subTest(action=action), self.assertRaises(ValueError):
+                commander({"action": action, "id": prise.id, "valeur": True})
+
+    def test_horaires_incomplets_sans_plantage(self) -> None:
+        prise = self.prise()
+        transport = TransportTest()
+        recevoir_commande_mobile(transport, "tel", {"action": "horaires", "id": prise.id, "debut1": "08:00"})
+        self.assertEqual(transport.topics[-1][1], {"erreur": "Horaire invalide."})
 
 
 class WebTests(BaseTest):
@@ -348,7 +432,7 @@ class WebTests(BaseTest):
         self.client.force_login(self.utilisateur)
         response = self.client.get("/")
         self.assertContains(response, 'data-power role="status">ÉTEINTE</strong>')
-        self.assertContains(response, 'data-led class="etat-badge is-active">allumée</strong>')
+        self.assertNotContains(response, "LED ON")
         self.assertContains(response, 'data-programme class="etat-badge is-active">activé</strong>')
         self.assertTrue(self.client.get("/etats/").json()["prises"][0]["programme"])
         Prise.objects.filter(pk=prise.pk).update(relais=True)
@@ -385,6 +469,7 @@ class WebTests(BaseTest):
 
     def test_aucune_api_http(self) -> None:
         """Les anciennes routes API n'existent plus."""
+        self.assertEqual(self.client.post("/installation/prise/").status_code, 404)
         for route in ("etat", "commande", "connexion", "installation", "evenements"):
             self.assertEqual(self.client.get(f"/api/{route}").status_code, 404)
 
@@ -415,8 +500,8 @@ class WebTests(BaseTest):
         self.assertContains(reponse, "hors ligne")
         self.assertFalse(Commande.objects.exists())
 
-    def test_leds_toutes_sur_deux_prises(self) -> None:
-        """Commande les deux LED et attend leurs confirmations MQTT."""
+    def test_toutes_les_prises_sur_deux_prises(self) -> None:
+        """Allume les deux prises (CdC3.1) et attend leurs confirmations MQTT."""
         premiere = self.prise()
         seconde = self.prise("A1B2C302")
         transport = TransportTest()
@@ -425,14 +510,16 @@ class WebTests(BaseTest):
             """Simule uniquement le réseau entre le service et les deux prises."""
             distribuer_commandes(transport)
             for identifiant, donnees in transport.publications:
-                prise = premiere if identifiant == premiere.pk else seconde
+                prise = premiere if identifiant == premiere.identifiant_mqtt else seconde
                 recevoir_etat(identifiant, self.message(
-                    prise, led=True, origine="commande", commande_id=donnees["commande_id"]
+                    prise, relais=True, led=True, origine="commande", commande_id=donnees["commande_id"]
                 ))
 
         with patch("app.services.prises.time.sleep", side_effect=cycle):
-            commander({"action": "led_toutes", "valeur": True})
-        self.assertEqual(Prise.objects.filter(led=True).count(), 2)
+            commander({"action": "toutes", "valeur": True})
+        self.assertEqual(Prise.objects.filter(relais=True).count(), 2)
+        self.client.force_login(self.utilisateur)
+        self.assertContains(self.client.get("/"), 'id="etat-global" class="etat-badge is-active">toutes ON')
         self.assertEqual(Commande.objects.filter(statut="confirmee").count(), 2)
 
 
@@ -462,7 +549,7 @@ class MobileTests(BaseTest):
         self.assertFalse(any(topic.endswith("/retour") for topic, _, _ in transport.topics))
 
         commande = Commande.objects.get()
-        recevoir_etat(prise.id, self.message(prise, relais=True, origine="commande", commande_id=str(commande.id)))
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, relais=True, origine="commande", commande_id=str(commande.id)))
         publier_mobile(transport)
         self.assertEqual(transport.topics[-1][0], "sae301/mobile/telephone/retour")
         self.assertTrue(transport.topics[-1][1]["prises"][0]["relais"])
@@ -498,7 +585,7 @@ class MobileTests(BaseTest):
         """Le téléphone reçoit une erreur si la prise n'a pas répondu."""
         prise = self.prise()
         transport = TransportTest()
-        recevoir_commande_mobile(transport, "telephone", {"action": "led", "id": prise.id, "valeur": True})
+        recevoir_commande_mobile(transport, "telephone", {"action": "relais", "id": prise.id, "valeur": True})
         Commande.objects.update(expire_le=timezone.now() - timedelta(seconds=1))
         distribuer_commandes(transport)
         publier_mobile(transport)
@@ -509,7 +596,7 @@ class MobileTests(BaseTest):
         self.plages(prise)
         self.client.force_login(self.utilisateur)
         reponse = self.client.post(f"/admin/app/prise/{prise.pk}/change/", {
-            "nom": "Bureau", "identifiant_mqtt": "104BB88E", "active": "on",
+            "nom": "Bureau", "identifiant_mqtt": "104BB88E0011", "active": "on",
             "plages-TOTAL_FORMS": "2", "plages-INITIAL_FORMS": "2",
             "plages-MIN_NUM_FORMS": "0", "plages-MAX_NUM_FORMS": "2",
             **{
@@ -524,16 +611,16 @@ class MobileTests(BaseTest):
         self.assertEqual(reponse.status_code, 302)
         prise.refresh_from_db()
         self.assertEqual(prise.nom, "Bureau")
-        self.assertEqual(prise.identifiant_mqtt, "104BB88E")
+        self.assertEqual(prise.identifiant_mqtt, "104BB88E0011")
         self.assertEqual(prise.plages.count(), 2)
         self.assertFalse(prise.en_ligne)
-        self.assertFalse(recevoir_etat(prise.pk, self.message(prise)))
-        self.assertTrue(recevoir_etat("104BB88E", self.message(prise, id="104BB88E")))
+        self.assertFalse(recevoir_etat("6001A1B2C301", self.message(prise, id="6001A1B2C301")))
+        self.assertTrue(recevoir_etat("104BB88E0011", self.message(prise, id="104BB88E0011")))
 
         transport = TransportTest()
         recevoir_commande_mobile(transport, "telephone", {"action": "relais", "id": prise.pk, "valeur": True})
         distribuer_commandes(transport)
-        self.assertEqual(transport.publications[0][0], "104BB88E")
+        self.assertEqual(transport.publications[0][0], "104BB88E0011")
 
     def test_synchronisation_site_et_mobile(self) -> None:
         prise = self.prise(relais=True)

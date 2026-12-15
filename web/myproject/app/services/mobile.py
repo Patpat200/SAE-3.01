@@ -1,8 +1,11 @@
 """Commandes et états de l'application mobile, uniquement par MQTT."""
 
 import json
+from datetime import timedelta
 
-from app.models import Commande, Prise
+from django.utils import timezone
+
+from app.models import Commande, Prise, PriseDetectee
 from .prises import preparer_commande
 
 
@@ -13,10 +16,11 @@ def etat_mobile() -> dict:
         donnees = {
             "id": prise.id,
             "identifiant_mqtt": prise.identifiant_mqtt,
+            "mac": prise.identifiant_mqtt,
             "nom": prise.nom,
             "en_ligne": prise.en_ligne,
             "relais": prise.relais,
-            "led": prise.led,
+            "led": prise.relais,  # la LED est un témoin : elle suit le relais
             "temperature": prise.temperature,
             "alerte_temperature": prise.alerte_temperature,
             "programme": prise.programme,
@@ -27,7 +31,14 @@ def etat_mobile() -> dict:
             donnees[f"debut{plage.numero}"] = plage.debut.strftime("%H:%M")
             donnees[f"fin{plage.numero}"] = plage.fin.strftime("%H:%M")
         prises.append(donnees)
-    return {"prises": prises}
+    detectees = prises_detectees()
+    return {"prises": prises, "detectees": detectees, "detectees_mac": [d["mac"] for d in detectees]}
+
+
+def prises_detectees() -> list[dict]:
+    """Prises qui publient en ce moment mais que personne n'a encore ajoutées."""
+    recentes = PriseDetectee.objects.filter(vue_le__gte=timezone.now() - timedelta(minutes=2))
+    return [{"mac": d.mac, "temperature": d.temperature} for d in recentes]
 
 
 def recevoir_commande_mobile(transport, client: str, donnees: dict) -> None:

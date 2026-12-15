@@ -7,7 +7,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from app.models import Commande, PlageHoraire, Prise
+from app.models import Commande, PlageHoraire, Prise, PriseDetectee, normaliser_mac
 
 
 def expirer_commandes() -> None:
@@ -56,6 +56,8 @@ def attendre_commandes(commandes: list[Commande]) -> None:
 
 def lire_heure(valeur: str) -> Heure:
     """Convertit une heure HH:mm ou signale un horaire invalide."""
+    if not isinstance(valeur, str):
+        raise ValueError("Horaire invalide.")
     try:
         return datetime.strptime(valeur, "%H:%M").time()
     except ValueError:
@@ -80,26 +82,56 @@ def enregistrer_horaires(prise: Prise, donnees: dict) -> None:
         Prise.objects.filter(pk=prise.pk).update(programme_cible=None)
 
 
+def ajouter_prise(mac, nom) -> Prise:
+    """Ajoute une prise à partir de son adresse MAC, sans passer par l'administration."""
+    mac = normaliser_mac(mac)
+    nom = nom.strip() if isinstance(nom, str) else ""
+    if not nom or len(nom) > 80:
+        raise ValueError("Le nom doit contenir entre 1 et 80 caractères.")
+    with transaction.atomic():
+        if Prise.objects.filter(identifiant_mqtt=mac).exists():
+            raise ValueError("Cette prise est déjà ajoutée.")
+        # Nouvelle fiche, donc nouvel identifiant à 8 caractères (CdC5.1).
+        # run_iot l'envoie à la prise dès son prochain état.
+        prise = Prise.objects.create(identifiant_mqtt=mac, nom=nom)
+        PriseDetectee.objects.filter(mac=mac).delete()
+    return prise
+
+
+def retirer_prise(prise: Prise) -> None:
+    """Retire une prise du système. Ses historiques restent en base."""
+    with transaction.atomic():
+        prise.commandes.filter(statut__in=["attente", "envoyee"]).update(statut="echec")
+        Prise.objects.filter(pk=prise.pk).update(active=False, identifiant_mqtt=None, connectee=False,
+                                                 programme=False, programme_cible=None)
+
+
 def preparer_commande(donnees: dict) -> list[Commande]:
     """Enregistre la demande et renvoie les commandes matérielles à confirmer."""
     action = donnees.get("action")
-    if action not in ("relais", "led", "led_toutes", "programme", "horaires", "nom"):
+    if action not in ("relais", "toutes", "programme", "horaires", "nom", "ajouter", "supprimer"):
         raise ValueError("Action inconnue.")
-    if action in ("relais", "led", "led_toutes", "programme") and type(donnees.get("valeur")) is not bool:
+    if action in ("relais", "toutes", "programme") and type(donnees.get("valeur")) is not bool:
         raise ValueError("La valeur doit être un booléen.")
-    if action == "led_toutes":
-        prises = list(Prise.objects.filter(active=True, identifiant_mqtt__isnull=False))
+    if action == "ajouter":
+        ajouter_prise(donnees.get("mac"), donnees.get("nom"))
+        return []
+    if action == "toutes":
+        # La LED de chaque prise suit son relais : ce bouton couvre le CdC3.1.
+        prises = [p for p in Prise.objects.filter(active=True, identifiant_mqtt__isnull=False) if p.en_ligne]
         if not prises:
-            raise ValueError("Aucune prise enregistrée.")
-        return creer_commandes(prises, "led", donnees["valeur"])
+            raise ValueError("Aucune prise en ligne.")
+        return creer_commandes([p for p in prises if p.relais != donnees["valeur"]], "relais", donnees["valeur"])
     identifiant = donnees.get("id")
     if not isinstance(identifiant, str) or len(identifiant) != 8:
         raise ValueError("Identifiant de prise invalide.")
     prise = Prise.objects.filter(pk=identifiant, active=True).first()
     if prise is None:
         raise ValueError("Prise inconnue.")
-    if action in ("relais", "led"):
+    if action == "relais":
         return creer_commandes([prise], action, donnees["valeur"])
+    elif action == "supprimer":
+        retirer_prise(prise)
     elif action == "nom":
         nom = donnees.get("nom")
         if not isinstance(nom, str) or not nom.strip() or len(nom.strip()) > 80:

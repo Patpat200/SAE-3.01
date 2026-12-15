@@ -4,14 +4,14 @@ from django.conf import settings
 from django.core.mail import EmailMessage
 from django.core.management.base import BaseCommand, CommandError
 
-from app.services.notifications import envoyer_sms_free
+from app.services.notifications import envoyer_pushbullet, envoyer_sms_free
 
 
 class Command(BaseCommand):
-    help = "Envoie un message de test à la ligne Free ou aux adresses SMTP configurées."
+    help = "Envoie un message de test à la ligne Free, à Pushbullet ou aux adresses SMTP configurées."
 
     def add_arguments(self, parser):
-        parser.add_argument("canal", choices=["sms", "mail"])
+        parser.add_argument("canal", choices=["sms", "mail", "pushbullet"])
 
     def handle(self, *args, **options):
         message = "SAE301 : ceci est un test de notification."
@@ -24,6 +24,8 @@ class Command(BaseCommand):
         try:
             if canal == "sms":
                 envoyer_sms_free(message)
+            elif canal == "pushbullet":
+                envoyer_pushbullet("Test SAE301", message)
             else:
                 for adresse in settings.ALERT_EMAIL_TO:
                     resultat = EmailMessage(

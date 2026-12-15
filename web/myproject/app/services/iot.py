@@ -5,9 +5,9 @@ import uuid
 
 from django.utils import timezone
 
-from app.models import Commande, Prise
+from app.models import Commande, Prise, PriseDetectee
 from .prises import expirer_commandes
-from .retours import recevoir_etat
+from .retours import recevoir_etat, valider_message
 from .mobile import recevoir_commande_mobile
 
 
@@ -38,15 +38,37 @@ def traiter_messages(transport) -> None:
             continue
         if categorie == "etat" and not retained:
             try:
-                recevoir_etat(identifiant, json.loads(contenu))
+                traiter_etat(transport, identifiant, json.loads(contenu))
             except (ValueError, KeyError, TypeError):
                 print(f"Message invalide pour la prise {identifiant}.")
         elif categorie == "disponibilite":
             if contenu == b"offline":
                 Prise.objects.filter(identifiant_mqtt=identifiant).update(connectee=False, programme_cible=None)
+            elif contenu == b"reset" and not retained:
+                # Appui long sur le bouton (CdC5.2) : la prise quitte le système.
+                # Elle réapparaîtra comme « détectée » et recevra un nouvel identifiant.
+                from .prises import retirer_prise
+                for prise in Prise.objects.filter(identifiant_mqtt=identifiant, active=True):
+                    retirer_prise(prise)
+                PriseDetectee.objects.filter(mac=identifiant).delete()
             elif contenu == b"online" and Prise.objects.filter(identifiant_mqtt=identifiant, active=True).exists():
                 # On attend un état frais avant d'afficher la prise en ligne.
                 transport.publier(identifiant, {"action": "etat", "commande_id": str(uuid.uuid4())})
+
+
+def traiter_etat(transport, mac: str, donnees: dict) -> None:
+    """Met à jour une prise ajoutée, ou note une prise inconnue comme « détectée »."""
+    prise = Prise.objects.filter(identifiant_mqtt=mac, active=True).first()
+    if prise is None:
+        valider_message(mac, donnees)
+        PriseDetectee.objects.update_or_create(mac=mac, defaults={
+            "vue_le": timezone.now(), "temperature": donnees.get("temperature")})
+        return
+    recevoir_etat(mac, donnees)
+    if donnees.get("id_serveur") != prise.id:
+        # La prise garde l'identifiant donné par le serveur en mémoire flash (CdC5.1).
+        transport.publier(mac, {"action": "identifiant", "valeur": prise.id,
+                                "commande_id": str(uuid.uuid4())})
 
 
 def distribuer_commandes(transport) -> None:

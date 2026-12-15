@@ -9,10 +9,11 @@ Le projet `PriseWifiSAE301.aia` utilise une connexion MQTT native Android.
 2. Ouvrir **Connect → AI Companion** et scanner le QR code sur Android.
    Après le remplacement d'une ancienne version du projet, reconnecter
    Companion pour charger l'extension native incluse.
-3. Dans **Réglages et connexion**, saisir l'adresse du broker privé, au format
-   `mqtts://hote:8883/`. Utiliser le nom du certificat reconnu par Android.
-4. Renseigner **Utilisateur MQTT** et **Mot de passe MQTT** avec le compte
-   Android du broker (par exemple `sae301-mobile`).
+3. Dans **Réglages et connexion**, saisir l'adresse du broker :
+   `mqtt://130.61.213.241:20082/` (MQTT simple) ou `mqtts://hote:8883/` (TLS,
+   avec un certificat reconnu par Android).
+4. Si le broker demande un compte, renseigner **Utilisateur MQTT** et
+   **Mot de passe MQTT** (par exemple `sae301-mobile`). Sinon, laisser vide.
 5. La connexion démarre à l’ouverture de l’application. Après avoir modifié les
    réglages, appuyer sur **Connecter au broker MQTT**.
 
@@ -20,15 +21,21 @@ Le service `run_iot` du Raspberry Pi doit utiliser le même broker et gérer
 les topics mobiles ci-dessous. Le mot de passe n'est pas conservé dans
 TinyDB. L'adresse et l'utilisateur peuvent être mémorisés.
 
-Le client utilise TLS et demande les deux identifiants en mode réel. L'URL
-peut être saisie sans le `/` final. Un certificat reconnu par Android et
-correspondant au nom du broker est nécessaire.
+Le client utilise TCP pour `mqtt://` et TLS pour `mqtts://`. L'URL peut être
+saisie sans le `/` final. Un utilisateur saisi sans mot de passe est refusé.
 
 ## Configuration des prises
 
-Les cartes affichent les deux prises enregistrées sur le serveur. Utiliser
-**Administration → Prises** dans Django pour renseigner leurs identifiants
-MQTT. Le nom peut aussi être modifié depuis la fiche de la prise dans Android.
+Les cartes affichent les deux premières prises ; **Choisir une prise** donne
+accès aux suivantes. Quand une nouvelle prise est branchée et connectée au
+Wi-Fi, le bloc **Nouvelle prise détectée** apparaît : saisir un nom, puis
+**Ajouter la prise** et choisir son adresse MAC. Aucun passage par
+l'administration Django n'est nécessaire.
+
+La LED d'une prise est un témoin de son relais : elle n'est plus commandable.
+Le bouton **Toutes les prises** allume ou éteint toutes les prises en ligne
+(CdC3.1). Les alertes de température arrivent aussi par Pushbullet, même
+application fermée.
 
 ## Topics utilisés
 

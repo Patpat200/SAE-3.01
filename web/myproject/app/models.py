@@ -21,9 +21,9 @@ class Prise(models.Model):
     id = models.CharField(primary_key=True, max_length=8, default=nouvel_identifiant,
                           validators=[RegexValidator(r"\A[0-9A-F]{8}\Z")], editable=False)
     identifiant_mqtt = models.CharField(
-        "identifiant MQTT", max_length=8, unique=True, null=True, blank=True,
-        validators=[RegexValidator(r"\A[0-9A-F]{8}\Z")],
-        help_text="Identifiant à huit caractères utilisé dans le topic de la prise.",
+        "adresse MAC", max_length=12, unique=True, null=True, blank=True,
+        validators=[RegexValidator(r"\A[0-9A-F]{12}\Z")],
+        help_text="Adresse MAC de la prise (12 caractères hexadécimaux), utilisée dans ses topics MQTT.",
     )
     demande_installation = models.UUIDField(null=True, unique=True, editable=False)
     nom = models.CharField(max_length=80, default="Nouvelle prise")
@@ -59,6 +59,31 @@ class Prise(models.Model):
     def __str__(self) -> str:
         """Affiche le nom et l'identifiant dans l'administration."""
         return f"{self.nom} ({self.pk})"
+
+
+def normaliser_mac(valeur) -> str:
+    """Accepte « 60:01:94:25:90:fd » ou « 6001942590FD » et renvoie « 6001942590FD »."""
+    if not isinstance(valeur, str):
+        raise ValueError("Adresse MAC invalide.")
+    mac = valeur.replace(":", "").replace("-", "").strip().upper()
+    if len(mac) != 12 or any(c not in "0123456789ABCDEF" for c in mac):
+        raise ValueError("Adresse MAC invalide : 12 caractères hexadécimaux attendus.")
+    return mac
+
+
+class PriseDetectee(models.Model):
+    """Prise qui publie sur le broker mais n'a pas encore été ajoutée par un utilisateur."""
+    mac = models.CharField(primary_key=True, max_length=12, validators=[RegexValidator(r"\A[0-9A-F]{12}\Z")])
+    vue_le = models.DateTimeField(default=timezone.now)
+    temperature = models.FloatField(null=True, blank=True)
+
+    class Meta:
+        """Les plus récentes d'abord."""
+        ordering = ["-vue_le"]
+
+    def __str__(self) -> str:
+        """Affiche l'adresse MAC."""
+        return self.mac
 
 
 class PlageHoraire(models.Model):
@@ -99,7 +124,7 @@ class Commande(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     prise = models.ForeignKey(Prise, on_delete=models.CASCADE, related_name="commandes")
-    action = models.CharField(max_length=10, choices=[("relais", "Relais"), ("led", "LED")])
+    action = models.CharField(max_length=10, choices=[("relais", "Relais")])
     valeur = models.BooleanField()
     origine = models.CharField(max_length=16, default="utilisateur")
     statut = models.CharField(max_length=12, choices=Statut.choices, default=Statut.ATTENTE)
@@ -130,7 +155,7 @@ class Evenement(models.Model):
 class Notification(models.Model):
     """Mail ou SMS à envoyer pour un événement de température."""
     evenement = models.ForeignKey(Evenement, on_delete=models.CASCADE, related_name="notifications")
-    canal = models.CharField(max_length=8, choices=[("mail", "Mail"), ("sms", "SMS")])
+    canal = models.CharField(max_length=12, choices=[("mail", "Mail"), ("sms", "SMS"), ("pushbullet", "Pushbullet")])
     destinataire = models.CharField(max_length=254)
     statut = models.CharField(max_length=12, default="attente",
         choices=[("attente", "En attente"), ("envoyee", "Envoyée"), ("echec", "Échec")])

@@ -17,7 +17,7 @@ Depuis la racine du dépôt, avec Python 3.10 ou plus récent :
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r test/requirements.txt
-.venv/bin/python test/prise_virtuelle.py --id 104BB88E
+.venv/bin/python test/prise_virtuelle.py --mac 60:01:94:25:90:FD
 ```
 
 Si `.venv` existe déjà, utilise directement ses commandes Python. Le
@@ -30,7 +30,7 @@ Depuis la racine du dépôt, dans PowerShell :
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r test/requirements.txt
-.\.venv\Scripts\python.exe test/prise_virtuelle.py --id 104BB88E
+.\.venv\Scripts\python.exe test/prise_virtuelle.py --mac 60:01:94:25:90:FD
 ```
 
 Le dossier `test` peut aussi être copié seul sur une autre machine. Dans ce
@@ -39,11 +39,12 @@ dans les commandes. Seul `paho-mqtt==2.1.0` est nécessaire au simulateur.
 
 ## Relier la prise au site
 
-L'identifiant passé à `--id` doit correspondre à une prise active dans Django.
-`104BB88E` est celui de `prise1` sur le Raspberry Pi. Pour en créer une autre,
-ajoute-la dans `/admin/`, puis copie son identifiant de huit caractères.
+`--mac` est l'adresse MAC simulée de la prise. Au lancement, elle apparaît sur
+le site dans **Ajouter une prise** (et dans l'application) : donne-lui un nom,
+le serveur lui envoie son identifiant à huit caractères. Pour simuler deux
+prises, lance deux simulateurs avec deux MAC différentes.
 
-Lance une seule simulation par identifiant. Pour déplacer une simulation
+Lance une seule simulation par adresse MAC. Pour déplacer une simulation
 vers une autre machine, arrête son ancien processus. Sur le Pi, l'ancienne
 simulation de `104BB88E` se contrôle avec :
 
@@ -72,7 +73,9 @@ qui l'exécute. Le site Django reçoit ses états par le broker.
 ## Utilisation
 
 - **Allumer / Éteindre** change le relais et publie le nouvel état.
-- **Allumer / Éteindre la LED** change le témoin, indépendamment du relais.
+- La LED est un témoin : elle suit le relais.
+- **Appui long (reset)** simule les 5 s sur le bouton : la prise quitte le
+  système et redevient « détectée ».
 - **Appliquer** envoie la température choisie. Un seuil d'alerte doit être
   configuré dans Django pour déclencher une alerte.
 - **Débrancher la sonde** publie une température inconnue.
@@ -88,7 +91,7 @@ est interrompu.
 Pour fixer le port de l'interface locale ou changer de broker :
 
 ```sh
-.venv/bin/python test/prise_virtuelle.py --id 104BB88E --host 130.61.213.241 --port 20082 --port-interface 8765
+.venv/bin/python test/prise_virtuelle.py --mac 60:01:94:25:90:FD --host 130.61.213.241 --port 20082 --port-interface 8765
 ```
 
 `--sans-navigateur` affiche l'adresse sans ouvrir un onglet. Sans
@@ -97,10 +100,10 @@ Pour fixer le port de l'interface locale ou changer de broker :
 Le mode terminal seul reste disponible :
 
 ```sh
-.venv/bin/python test/simulateur_prise.py --id 104BB88E
+.venv/bin/python test/simulateur_prise.py --mac 60:01:94:25:90:FD
 ```
 
-Il accepte `bouton`, `relais on`, `relais off`, `led on`, `led off`,
+Il accepte `bouton`, `relais on`, `relais off`, `reset`,
 `temperature 45`, `temperature inconnu`, `etat` et `quitter`.
 `--sans-console` permet une exécution en arrière-plan.
 
