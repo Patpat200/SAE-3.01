@@ -4,6 +4,10 @@ Le projet `PriseWifiSAE301.aia` utilise une connexion MQTT native Android.
 
 ## Importer et connecter l'application
 
+Au lancement, l'application demande un identifiant : `admin` / `admin`.
+C'est un simple verrou d'écran (le mot de passe est dans les blocs
+`SeConnecter.Click`) : la sécurité réelle reste celle du broker MQTT.
+
 1. Importer `app/PriseWifiSAE301.aia` dans
    [MIT App Inventor](https://ai2.appinventor.mit.edu/).
 2. Ouvrir **Connect → AI Companion** et scanner le QR code sur Android.

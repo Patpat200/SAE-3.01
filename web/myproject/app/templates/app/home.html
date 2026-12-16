@@ -4,6 +4,7 @@
 <section>
   <h2>État des prises</h2>
   <p>Toutes les prises : <span id="etat-global" class="etat-badge{% if etat_global == 'toutes ON' %} is-active{% endif %}">{{ etat_global }}</span>. Les états s’actualisent automatiquement.</p>
+  <p><small id="maj-etats">Mise à jour automatique toutes les 2 secondes…</small></p>
   <p id="erreur-etats" class="error" role="status" hidden>Actualisation interrompue. Les états affichés peuvent être anciens.</p>
   {% if perms.app.change_prise and prises %}
   <form method="post">{% csrf_token %}<input type="hidden" name="action" value="toutes">
@@ -48,7 +49,9 @@
     <small data-temperature-detail>{% if prise.temperature == None %}{% if prise.en_ligne %}Aucune mesure du capteur{% else %}En attente d’une mesure{% endif %}{% elif not prise.en_ligne %}Dernière mesure reçue · prise hors ligne{% endif %}</small>
   </div>
   <p class="error" data-alert {% if not prise.alerte_temperature %}hidden{% endif %}>Seuil de température dépassé</p>
-  <p>Programme : <strong data-programme class="etat-badge{% if prise.programme %} is-active{% endif %}">{{ prise.programme|yesno:'activé,désactivé' }}</strong></p>
+  <p>Limite de température : <strong data-seuil>{% if prise.seuil_temperature != None %}{{ prise.seuil_temperature }} °C{% else %}aucune{% endif %}</strong></p>
+  <p>Programme : <strong data-programme class="etat-badge{% if prise.programme %} is-active{% endif %}">{{ prise.programme|yesno:'activé,désactivé' }}</strong>
+    <small data-programme-detail>{% if prise.programme and not prise.en_ligne %}· s’appliquera dès que la prise sera en ligne{% elif prise.programme %}· la prise s’allume pendant les plages, s’éteint en dehors{% endif %}</small></p>
   {% if perms.app.change_prise %}
   <form method="post" data-sortie>{% csrf_token %}<input type="hidden" name="id" value="{{ prise.id }}">
     <input type="hidden" name="action" value="relais">
@@ -63,9 +66,15 @@
     <input type="hidden" name="action" value="horaires">
     <p><label>Plage 1 <input type="time" name="debut1" value="{{ prise.plage1.debut|time:'H:i' }}" required></label>
       <label>à <input type="time" name="fin1" value="{{ prise.plage1.fin|time:'H:i' }}" required></label></p>
-    <p><label>Plage 2 <input type="time" name="debut2" value="{{ prise.plage2.debut|time:'H:i' }}" required></label>
-      <label>à <input type="time" name="fin2" value="{{ prise.plage2.fin|time:'H:i' }}" required></label></p>
-    <button>Enregistrer les horaires</button>
+    <p><label>Plage 2 <input type="time" name="debut2" value="{{ prise.plage2.debut|time:'H:i' }}"></label>
+      <label>à <input type="time" name="fin2" value="{{ prise.plage2.fin|time:'H:i' }}"></label> <small>(facultative)</small></p>
+    <button>Enregistrer les horaires et activer le programme</button>
+  </form>
+  <form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ prise.id }}">
+    <input type="hidden" name="action" value="seuil">
+    <label>Limite de température (°C) <input type="number" name="seuil" step="0.5" min="-55" max="125"
+      value="{% if prise.seuil_temperature != None %}{{ prise.seuil_temperature|stringformat:'g' }}{% endif %}" placeholder="vide = pas d’alerte"></label>
+    <button>Enregistrer la limite</button>
   </form>
   <form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ prise.id }}">
     <input type="hidden" name="action" value="programme">
@@ -84,5 +93,5 @@
   <ul>{% for evenement in evenements %}<li>{{ evenement.cree_le }} · {{ evenement.prise.nom }} · {{ evenement.get_type_display }}</li>
   {% empty %}<li>Aucun événement.</li>{% endfor %}</ul>
 </section>
-<script src="{% static 'app/etats.js' %}" data-url="{% url 'etats_prises' %}" defer></script>
+<script src="{% static 'app/etats.js' %}?v=4" data-url="{% url 'etats_prises' %}" defer></script>
 {% endblock %}

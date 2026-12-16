@@ -22,7 +22,7 @@ def appliquer_horaires(maintenant: datetime | None = None) -> None:
 
     for prise in Prise.objects.filter(active=True, programme=True).prefetch_related("plages"):
         plages = list(prise.plages.all())
-        if not prise.en_ligne or len(plages) != 2:
+        if not prise.en_ligne or not plages:
             continue
 
         cible = False

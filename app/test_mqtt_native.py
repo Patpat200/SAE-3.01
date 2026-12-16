@@ -161,7 +161,8 @@ class Blocs:
             if mutation.get("set_or_get") == "set":
                 self.properties[name] = value("VALUE")
                 return
-            return self.properties[name]
+            propre = f"{mutation.get('instance_name')}.{name}"
+            return self.properties[propre] if propre in self.properties else self.properties[name]
         if kind == "component_method":
             mutation = child(block, "mutation")
             name = mutation.get("method_name")
@@ -247,6 +248,40 @@ class MqttNativeTests(unittest.TestCase):
         self.blocs.statement(evenement, "DO", {})
         self.assertEqual(json.loads(self.blocs.calls[-1][1][1]),
                          {"action": "ajouter", "mac": "6001942590FD", "nom": "Salon"})
+
+    def evenement(self, composant):
+        return next(b for b in self.blocs.root if b.get("type") == "component_event"
+                    and child(b, "mutation").get("instance_name") == composant)
+
+    def test_ecran_de_connexion_admin(self):
+        valeurs = {}
+        original = self.blocs.properties
+        self.blocs.properties = valeurs
+        valeurs["Text"] = "admin"
+        self.blocs.statement(self.evenement("SeConnecter"), "DO", {})
+        self.assertIs(valeurs.get("Visible"), True)
+        valeurs.clear(); valeurs["Text"] = "faux"
+        self.blocs.statement(self.evenement("SeConnecter"), "DO", {})
+        self.assertEqual(valeurs["Text"], "Identifiant ou mot de passe incorrect.")
+        self.blocs.properties = original
+
+    def test_envoi_de_la_limite_de_temperature(self):
+        self.blocs.globals.update(occupe=False, donneesValides=True, selection="A1B2C301", active={"id": "A1B2C301", "en_ligne": True},
+                                  prises=[{"id": "A1B2C301", "en_ligne": True}])
+        self.blocs.properties.update(IsConnected=True, IsDisconnected=False, Text=" 28 ")
+        self.blocs.statement(self.evenement("EnregistrerSeuil"), "DO", {})
+        self.assertEqual(json.loads(self.blocs.calls[-1][1][1]),
+                         {"action": "seuil", "id": "A1B2C301", "seuil": "28"})
+
+    def test_horaires_avec_une_seule_plage(self):
+        self.blocs.globals.update(occupe=False, donneesValides=True, selection="A1B2C301",
+                                  active={"id": "A1B2C301", "en_ligne": True})
+        heures = {"Debut1": "08:00", "Fin1": "09:00", "Debut2": "--:--", "Fin2": "--:--"}
+        self.blocs.properties.update({f"{c}.Text": v for c, v in heures.items()})
+        self.blocs.properties.update(IsConnected=True, IsDisconnected=False)
+        self.blocs.statement(self.evenement("Horaires"), "DO", {})
+        envoi = json.loads(self.blocs.calls[-1][1][1])
+        self.assertEqual((envoi["action"], envoi["debut1"], envoi["debut2"]), ("horaires", "08:00", "--:--"))
 
     def test_refuse_une_connexion_sans_compte(self):
         self.blocs.invoke("PontMqtt", {"action": "connexion", "adresse": BROKER,

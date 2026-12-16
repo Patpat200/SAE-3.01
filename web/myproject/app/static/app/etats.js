@@ -4,28 +4,41 @@
   const connues = [...document.querySelectorAll('#detectees input[name="mac"]')].map(i => i.value).sort().join(',');
 
   function badge(element, label, active) {
+    if (!element) return;
     element.textContent = label;
     element.classList.toggle('is-active', active);
   }
 
+  // Ne plante jamais si un élément manque (ancienne page en cache par exemple).
+  function texte(card, selecteur, valeur) {
+    const element = card.querySelector(selecteur);
+    if (element) element.textContent = valeur;
+  }
+
   function update(card, state) {
-    card.querySelector('[data-nom]').textContent = state.nom;
-    card.querySelector('[data-mqtt-id]').textContent = state.identifiant_mqtt ?? '';
+    texte(card, '[data-nom]', state.nom);
+    texte(card, '[data-mqtt-id]', state.identifiant_mqtt ?? '');
     const status = card.querySelector('[data-status]');
-    status.className = `prise-status ${state.en_ligne ? (state.relais ? 'is-on' : 'is-off') : 'is-unknown'}`;
+    if (status) status.className = `prise-status ${state.en_ligne ? (state.relais ? 'is-on' : 'is-off') : 'is-unknown'}`;
     badge(card.querySelector('[data-connection]'), state.en_ligne ? 'En ligne' : 'Hors ligne', state.en_ligne);
-    card.querySelector('[data-power]').textContent = state.en_ligne ? (state.relais ? 'ALLUMÉE' : 'ÉTEINTE') : 'ÉTAT INCONNU';
+    texte(card, '[data-power]', state.en_ligne ? (state.relais ? 'ALLUMÉE' : 'ÉTEINTE') : 'ÉTAT INCONNU');
     const detail = state.en_ligne
       ? (state.relais ? 'Relais fermé · sortie alimentée' : 'Relais ouvert · sortie coupée')
       : (state.derniere_vue ? `Dernier état reçu : ${state.relais ? 'allumée' : 'éteinte'}` : 'Aucun état reçu');
-    card.querySelector('[data-power-detail]').textContent = detail;
+    texte(card, '[data-power-detail]', detail);
     badge(card.querySelector('[data-programme]'), state.programme ? 'activé' : 'désactivé', state.programme);
+    texte(card, '[data-programme-detail]', !state.programme ? ''
+      : state.en_ligne ? '· la prise s’allume pendant les plages, s’éteint en dehors'
+      : '· s’appliquera dès que la prise sera en ligne');
+    texte(card, '[data-seuil]', state.seuil_temperature === null || state.seuil_temperature === undefined
+      ? 'aucune' : `${state.seuil_temperature.toLocaleString('fr-FR')} °C`);
     const temperatureConnue = state.temperature !== null;
-    card.querySelector('[data-temperature]').textContent = temperatureConnue ? `${state.temperature.toLocaleString('fr-FR')} °C` : 'Indisponible';
-    card.querySelector('[data-temperature-detail]').textContent = temperatureConnue
+    texte(card, '[data-temperature]', temperatureConnue ? `${state.temperature.toLocaleString('fr-FR')} °C` : 'Indisponible');
+    texte(card, '[data-temperature-detail]', temperatureConnue
       ? (state.en_ligne ? '' : 'Dernière mesure reçue · prise hors ligne')
-      : (state.en_ligne ? 'Aucune mesure du capteur' : 'En attente d’une mesure');
-    card.querySelector('[data-alert]').hidden = !state.alerte_temperature;
+      : (state.en_ligne ? 'Aucune mesure du capteur' : 'En attente d’une mesure'));
+    const alerte = card.querySelector('[data-alert]');
+    if (alerte) alerte.hidden = !state.alerte_temperature;
     for (const button of card.querySelectorAll('[data-sortie] button')) button.disabled = !state.en_ligne;
   }
 
@@ -51,6 +64,8 @@
         : prises.some(state => state.relais) ? 'mixtes' : 'toutes OFF';
       badge(global, etatGlobal, etatGlobal === 'toutes ON');
       error.hidden = true;
+      const maj = document.getElementById('maj-etats');
+      if (maj) maj.textContent = `Mis à jour automatiquement à ${new Date().toLocaleTimeString('fr-FR')}`;
     } catch (failure) {
       error.hidden = false;
     } finally {

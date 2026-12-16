@@ -17,6 +17,8 @@ def etat_mobile() -> dict:
             "id": prise.id,
             "identifiant_mqtt": prise.identifiant_mqtt,
             "mac": prise.identifiant_mqtt,
+            "seuil_temperature": prise.seuil_temperature,
+            "seuil_texte": "" if prise.seuil_temperature is None else f"{prise.seuil_temperature:g}",
             "nom": prise.nom,
             "en_ligne": prise.en_ligne,
             "relais": prise.relais,

@@ -102,10 +102,13 @@ Le téléphone crée un identifiant de client, publie sur
 | Programme | `{"action":"programme","id":"7F8B8668","valeur":true}` |
 | Nom | `{"action":"nom","id":"7F8B8668","nom":"Bureau"}` |
 | Horaires | `{"action":"horaires","id":"7F8B8668","debut1":"08:00","fin1":"10:00","debut2":"18:00","fin2":"22:00"}` |
+| Limite de température | `{"action":"seuil","id":"7F8B8668","seuil":"28"}` (`""` = pas d'alerte, de -55 à 125 °C) |
 | Ajouter une prise | `{"action":"ajouter","mac":"6001942590FD","nom":"Salon"}` |
 | Retirer une prise | `{"action":"supprimer","id":"7F8B8668"}` |
 
 `id` est l'identifiant à 8 caractères. Le retour contient
+La plage 2 est facultative : `"--:--"` ou vide l'ignore. Enregistrer des
+horaires active le programme de la prise.
 `{"prises":[...],"detectees":[...],"detectees_mac":[...]}` ou `{"erreur":"message"}`.
 Pour le relais, la réponse réussie attend la confirmation des prises.
 « Toutes les prises » agit sur les prises en ligne. Les commandes mobiles

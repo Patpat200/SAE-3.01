@@ -35,8 +35,8 @@ l'application de la prise est fermée.
 3. Sur le Pi, ajouter `PUSHBULLET_TOKEN=o.xxxxx` dans `/etc/sae301/alertes.env`,
    chargé par les deux services `sae301-iot` et `sae301-alertes`, puis les
    redémarrer.
-4. Dans l'administration Django, régler le **seuil de température** de la
-   prise, puis tester avec `manage.py tester_alertes` ou en chauffant la sonde.
+4. Sur le site (**Limite de température**) ou dans l'application
+   (**Modifier**), régler le **seuil de température** de la prise, puis tester avec `manage.py tester_alertes` ou en chauffant la sonde.
 
 ## Mail et SMS Free
 

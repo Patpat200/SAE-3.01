@@ -65,21 +65,40 @@ def lire_heure(valeur: str) -> Heure:
 
 
 def enregistrer_horaires(prise: Prise, donnees: dict) -> None:
-    """Vérifie les deux plages avant de les enregistrer ensemble."""
+    """Enregistre la plage 1 (obligatoire) et la plage 2 (facultative), puis active le programme."""
     plages = []
     for numero in (1, 2):
-        debut = lire_heure(donnees.get(f"debut{numero}"))
-        fin = lire_heure(donnees.get(f"fin{numero}"))
+        debut_brut, fin_brut = donnees.get(f"debut{numero}"), donnees.get(f"fin{numero}")
+        vide = (None, "", "--:--")
+        if numero == 2 and debut_brut in vide and fin_brut in vide:
+            continue  # plage 2 laissée vide : une seule plage
+        debut = lire_heure(debut_brut)
+        fin = lire_heure(fin_brut)
         if debut == fin:
             raise ValueError("Le début et la fin doivent être différents.")
         plages.append((numero, debut, fin))
 
     with transaction.atomic():
+        prise.plages.exclude(numero__in=[numero for numero, _, _ in plages]).delete()
         for numero, debut, fin in plages:
             PlageHoraire.objects.update_or_create(
                 prise=prise, numero=numero, defaults={"debut": debut, "fin": fin}
             )
-        Prise.objects.filter(pk=prise.pk).update(programme_cible=None)
+        # Enregistrer des horaires active le programme ; run_iot l'applique dans la seconde.
+        Prise.objects.filter(pk=prise.pk).update(programme=True, programme_cible=None)
+
+
+def lire_seuil(valeur):
+    """Seuil de température en °C, ou None pour désactiver l'alerte."""
+    if valeur is None or (isinstance(valeur, str) and not valeur.strip()):
+        return None
+    try:
+        seuil = float(str(valeur).replace(",", "."))
+    except ValueError:
+        raise ValueError("Seuil de température invalide.") from None
+    if not -55 <= seuil <= 125:
+        raise ValueError("Le seuil doit être compris entre -55 et 125 °C.")
+    return round(seuil, 1)
 
 
 def ajouter_prise(mac, nom) -> Prise:
@@ -109,7 +128,7 @@ def retirer_prise(prise: Prise) -> None:
 def preparer_commande(donnees: dict) -> list[Commande]:
     """Enregistre la demande et renvoie les commandes matérielles à confirmer."""
     action = donnees.get("action")
-    if action not in ("relais", "toutes", "programme", "horaires", "nom", "ajouter", "supprimer"):
+    if action not in ("relais", "toutes", "programme", "horaires", "nom", "ajouter", "supprimer", "seuil"):
         raise ValueError("Action inconnue.")
     if action in ("relais", "toutes", "programme") and type(donnees.get("valeur")) is not bool:
         raise ValueError("La valeur doit être un booléen.")
@@ -132,14 +151,18 @@ def preparer_commande(donnees: dict) -> list[Commande]:
         return creer_commandes([prise], action, donnees["valeur"])
     elif action == "supprimer":
         retirer_prise(prise)
+    elif action == "seuil":
+        seuil = lire_seuil(donnees.get("seuil"))
+        Prise.objects.filter(pk=prise.pk).update(seuil_temperature=seuil,
+                                                 **({} if seuil is not None else {"alerte_temperature": False}))
     elif action == "nom":
         nom = donnees.get("nom")
         if not isinstance(nom, str) or not nom.strip() or len(nom.strip()) > 80:
             raise ValueError("Le nom doit contenir entre 1 et 80 caractères.")
         Prise.objects.filter(pk=prise.pk).update(nom=nom.strip())
     elif action == "programme":
-        if donnees["valeur"] and prise.plages.count() != 2:
-            raise ValueError("Configure les deux plages avant d'activer le programme.")
+        if donnees["valeur"] and not prise.plages.exists():
+            raise ValueError("Enregistre au moins une plage horaire avant d'activer le programme.")
         Prise.objects.filter(pk=prise.pk).update(programme=donnees["valeur"], programme_cible=None)
     else:
         enregistrer_horaires(prise, donnees)

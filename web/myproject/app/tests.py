@@ -195,6 +195,27 @@ class HorairesTests(BaseTest):
             (time(8), time(8), time(8), False)]:
             self.assertEqual(dans_plage(heure, debut, fin), resultat)
 
+    def test_une_seule_plage_et_activation_automatique(self) -> None:
+        """Enregistrer une plage (la 2e vide) active le programme et pilote le relais."""
+        prise = self.prise()
+        commander({"action": "horaires", "id": prise.id, "debut1": "08:00", "fin1": "09:00",
+                   "debut2": "", "fin2": ""})
+        prise.refresh_from_db()
+        self.assertTrue(prise.programme)
+        self.assertEqual(prise.plages.count(), 1)
+        paris = ZoneInfo("Europe/Paris")
+        appliquer_horaires(datetime(2026, 11, 25, 8, 30, tzinfo=paris))
+        self.assertTrue(Commande.objects.get().valeur)
+        # Depuis l'app, une plage 2 non choisie arrive en « --:-- ».
+        commander({"action": "horaires", "id": prise.id, "debut1": "10:00", "fin1": "11:00",
+                   "debut2": "--:--", "fin2": "--:--"})
+        self.assertEqual(prise.plages.count(), 1)
+
+    def test_programme_sans_plage_refuse(self) -> None:
+        prise = self.prise()
+        with self.assertRaisesMessage(ValueError, "au moins une plage"):
+            commander({"action": "programme", "id": prise.id, "valeur": True})
+
     def test_manuel_conserve_jusqua_prochaine_transition(self) -> None:
         """Conserve une commande manuelle jusqu'au changement de plage."""
         prise = self.prise(programme=True)
@@ -326,6 +347,35 @@ class AlertesTests(BaseTest):
         self.assertIn("31", donnees["body"])
         self.assertEqual(Notification.objects.get().canal, "pushbullet")
         self.assertEqual(Notification.objects.get().statut, "envoyee")
+
+
+class SeuilTests(BaseTest):
+    """Limite de température réglable depuis le site et le téléphone."""
+
+    def test_seuil_depuis_le_site(self) -> None:
+        prise = self.prise()
+        self.client.force_login(self.utilisateur)
+        self.client.post("/", {"action": "seuil", "id": prise.id, "seuil": "27,5"})
+        prise.refresh_from_db()
+        self.assertEqual(prise.seuil_temperature, 27.5)
+        self.assertContains(self.client.get("/"), "27,5 °C")
+        self.assertContains(self.client.get("/"), "value=\"27.5\"")
+        self.assertEqual(self.client.get("/etats/").json()["prises"][0]["seuil_temperature"], 27.5)
+        self.client.post("/", {"action": "seuil", "id": prise.id, "seuil": ""})
+        prise.refresh_from_db()
+        self.assertIsNone(prise.seuil_temperature)
+
+    def test_seuil_depuis_le_telephone(self) -> None:
+        prise = self.prise(seuil_temperature=30, alerte_temperature=True)
+        transport = TransportTest()
+        recevoir_commande_mobile(transport, "tel", {"action": "seuil", "id": prise.id, "seuil": "22"})
+        donnees = transport.topics[-1][1]["prises"][0]
+        self.assertEqual((donnees["seuil_temperature"], donnees["seuil_texte"]), (22.0, "22"))
+        recevoir_commande_mobile(transport, "tel", {"action": "seuil", "id": prise.id, "seuil": "500"})
+        self.assertIn("entre -55 et 125", transport.topics[-1][1]["erreur"])
+        recevoir_commande_mobile(transport, "tel", {"action": "seuil", "id": prise.id, "seuil": ""})
+        prise.refresh_from_db()
+        self.assertEqual((prise.seuil_temperature, prise.alerte_temperature), (None, False))
 
 
 class AjoutPrisesTests(BaseTest):

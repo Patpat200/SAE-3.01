@@ -5128,7 +5128,7 @@
             </value>
           </block>
         </value>
-      </block>
+      <next><block type="component_set_get" id="v2_35"><mutation component_type="TextBox" instance_name="SeuilSaisi" is_generic="false" property_name="Text" set_or_get="set" /><field name="COMPONENT_SELECTOR">SeuilSaisi</field><field name="PROP">Text</field><value name="VALUE"><block type="procedures_callreturn" id="v2_36"><mutation name="ValeurPrise"><arg name="cle" /><arg name="defaut" /></mutation><field name="PROCNAME">ValeurPrise</field><value name="ARG0"><block type="text" id="v2_37"><field name="TEXT">seuil_texte</field></block></value><value name="ARG1"><block type="text" id="v2_38"><field name="TEXT" /></block></value></block></value></block></next></block>
     </statement>
   </block>
   <block type="component_event" id="b1111" x="3020" y="6896">
@@ -5412,13 +5412,7 @@
       <block type="controls_if" id="b1181">
         <mutation elseif="1" else="1" />
         <value name="IF0">
-          <block type="logic_operation" id="b1148">
-            <field name="OP">OR</field>
-            <value name="A">
-              <block type="logic_operation" id="b1147">
-                <field name="OP">OR</field>
-                <value name="A">
-                  <block type="logic_operation" id="b1146">
+          <block type="logic_operation" id="b1146">
                     <field name="OP">OR</field>
                     <value name="A">
                       <block type="logic_compare" id="b1136">
@@ -5455,44 +5449,6 @@
                       </block>
                     </value>
                   </block>
-                </value>
-                <value name="B">
-                  <block type="logic_compare" id="b1142">
-                    <field name="OP">EQ</field>
-                    <value name="A">
-                      <block type="component_set_get" id="b1140">
-                        <mutation component_type="TimePicker" instance_name="Debut2" is_generic="false" property_name="Text" set_or_get="get" />
-                        <field name="COMPONENT_SELECTOR">Debut2</field>
-                        <field name="PROP">Text</field>
-                      </block>
-                    </value>
-                    <value name="B">
-                      <block type="text" id="b1141">
-                        <field name="TEXT">--:--</field>
-                      </block>
-                    </value>
-                  </block>
-                </value>
-              </block>
-            </value>
-            <value name="B">
-              <block type="logic_compare" id="b1145">
-                <field name="OP">EQ</field>
-                <value name="A">
-                  <block type="component_set_get" id="b1143">
-                    <mutation component_type="TimePicker" instance_name="Fin2" is_generic="false" property_name="Text" set_or_get="get" />
-                    <field name="COMPONENT_SELECTOR">Fin2</field>
-                    <field name="PROP">Text</field>
-                  </block>
-                </value>
-                <value name="B">
-                  <block type="text" id="b1144">
-                    <field name="TEXT">--:--</field>
-                  </block>
-                </value>
-              </block>
-            </value>
-          </block>
         </value>
         <value name="IF1">
           <block type="logic_operation" id="b1157">
@@ -5517,7 +5473,7 @@
               </block>
             </value>
             <value name="B">
-              <block type="logic_compare" id="b1156">
+              <block type="logic_operation" id="v3_1"><field name="OP">AND</field><value name="A"><block type="logic_compare" id="b1156">
                 <field name="OP">EQ</field>
                 <value name="A">
                   <block type="component_set_get" id="b1154">
@@ -5534,6 +5490,7 @@
                   </block>
                 </value>
               </block>
+            </value><value name="B"><block type="logic_negate" id="v3_2"><value name="BOOL"><block type="logic_compare" id="v3_3"><field name="OP">EQ</field><value name="A"><block type="component_set_get" id="v3_4"><mutation component_type="TimePicker" instance_name="Debut2" is_generic="false" property_name="Text" set_or_get="get" /><field name="COMPONENT_SELECTOR">Debut2</field><field name="PROP">Text</field></block></value><value name="B"><block type="text" id="v3_5"><field name="TEXT">--:--</field></block></value></block></value></block></value></block>
             </value>
           </block>
         </value>
@@ -5545,7 +5502,7 @@
             <field name="PROCNAME">Informer</field>
             <value name="ARG0">
               <block type="text" id="b1149">
-                <field name="TEXT">Renseigne les quatre heures.</field>
+                <field name="TEXT">Renseigne au moins la plage 1.</field>
               </block>
             </value>
           </block>
@@ -8430,6 +8387,191 @@
             </next>
           </block>
         </statement>
+      </block>
+    </statement>
+  </block>
+<block type="component_event" id="v2_1" x="35" y="9400">
+    <mutation component_type="Button" instance_name="SeConnecter" is_generic="false" event_name="Click" />
+    <field name="COMPONENT_SELECTOR">SeConnecter</field>
+    <statement name="DO">
+      <block type="controls_if" id="v2_2">
+        <mutation else="1" />
+        <value name="IF0">
+          <block type="logic_operation" id="v2_3">
+            <field name="OP">AND</field>
+            <value name="A">
+              <block type="logic_compare" id="v2_4">
+                <field name="OP">EQ</field>
+                <value name="A">
+                  <block type="text_trim" id="v2_5">
+                    <field name="MODE">BOTH</field>
+                    <value name="TEXT">
+                      <block type="component_set_get" id="v2_6">
+                        <mutation component_type="TextBox" instance_name="LoginUtilisateur" is_generic="false" property_name="Text" set_or_get="get" />
+                        <field name="COMPONENT_SELECTOR">LoginUtilisateur</field>
+                        <field name="PROP">Text</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="text" id="v2_7">
+                    <field name="TEXT">admin</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="B">
+              <block type="logic_compare" id="v2_8">
+                <field name="OP">EQ</field>
+                <value name="A">
+                  <block type="component_set_get" id="v2_9">
+                    <mutation component_type="PasswordTextBox" instance_name="LoginMotDePasse" is_generic="false" property_name="Text" set_or_get="get" />
+                    <field name="COMPONENT_SELECTOR">LoginMotDePasse</field>
+                    <field name="PROP">Text</field>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="text" id="v2_10">
+                    <field name="TEXT">admin</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="component_set_get" id="v2_11">
+            <mutation component_type="VerticalArrangement" instance_name="EcranLogin" is_generic="false" property_name="Visible" set_or_get="set" />
+            <field name="COMPONENT_SELECTOR">EcranLogin</field>
+            <field name="PROP">Visible</field>
+            <value name="VALUE">
+              <block type="logic_boolean" id="v2_12">
+                <field name="BOOL">FALSE</field>
+              </block>
+            </value>
+            <next>
+              <block type="component_set_get" id="v2_13">
+                <mutation component_type="VerticalArrangement" instance_name="Page" is_generic="false" property_name="Visible" set_or_get="set" />
+                <field name="COMPONENT_SELECTOR">Page</field>
+                <field name="PROP">Visible</field>
+                <value name="VALUE">
+                  <block type="logic_boolean" id="v2_14">
+                    <field name="BOOL">TRUE</field>
+                  </block>
+                </value>
+                <next>
+                  <block type="component_set_get" id="v2_15">
+                    <mutation component_type="Label" instance_name="LoginErreur" is_generic="false" property_name="Text" set_or_get="set" />
+                    <field name="COMPONENT_SELECTOR">LoginErreur</field>
+                    <field name="PROP">Text</field>
+                    <value name="VALUE">
+                      <block type="text" id="v2_16">
+                        <field name="TEXT" />
+                      </block>
+                    </value>
+                    <next>
+                      <block type="component_set_get" id="v2_17">
+                        <mutation component_type="PasswordTextBox" instance_name="LoginMotDePasse" is_generic="false" property_name="Text" set_or_get="set" />
+                        <field name="COMPONENT_SELECTOR">LoginMotDePasse</field>
+                        <field name="PROP">Text</field>
+                        <value name="VALUE">
+                          <block type="text" id="v2_18">
+                            <field name="TEXT" />
+                          </block>
+                        </value>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </statement>
+        <statement name="ELSE">
+          <block type="component_set_get" id="v2_19">
+            <mutation component_type="Label" instance_name="LoginErreur" is_generic="false" property_name="Text" set_or_get="set" />
+            <field name="COMPONENT_SELECTOR">LoginErreur</field>
+            <field name="PROP">Text</field>
+            <value name="VALUE">
+              <block type="text" id="v2_20">
+                <field name="TEXT">Identifiant ou mot de passe incorrect.</field>
+              </block>
+            </value>
+          </block>
+        </statement>
+      </block>
+    </statement>
+  </block>
+<block type="component_event" id="v2_21" x="35" y="9700">
+    <mutation component_type="Button" instance_name="EnregistrerSeuil" is_generic="false" event_name="Click" />
+    <field name="COMPONENT_SELECTOR">EnregistrerSeuil</field>
+    <statement name="DO">
+      <block type="procedures_callnoreturn" id="v2_22">
+        <mutation name="Envoyer">
+          <arg name="commande" />
+          <arg name="portee" />
+        </mutation>
+        <field name="PROCNAME">Envoyer</field>
+        <value name="ARG0">
+          <block type="dictionaries_create_with" id="v2_23">
+            <mutation items="3" />
+            <value name="ADD0">
+              <block type="pair" id="v2_24">
+                <value name="KEY">
+                  <block type="text" id="v2_25">
+                    <field name="TEXT">action</field>
+                  </block>
+                </value>
+                <value name="VALUE">
+                  <block type="text" id="v2_26">
+                    <field name="TEXT">seuil</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="ADD1">
+              <block type="pair" id="v2_27">
+                <value name="KEY">
+                  <block type="text" id="v2_28">
+                    <field name="TEXT">id</field>
+                  </block>
+                </value>
+                <value name="VALUE">
+                  <block type="lexical_variable_get" id="v2_29">
+                    <field name="VAR">global selection</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="ADD2">
+              <block type="pair" id="v2_30">
+                <value name="KEY">
+                  <block type="text" id="v2_31">
+                    <field name="TEXT">seuil</field>
+                  </block>
+                </value>
+                <value name="VALUE">
+                  <block type="text_trim" id="v2_32">
+                    <field name="MODE">BOTH</field>
+                    <value name="TEXT">
+                      <block type="component_set_get" id="v2_33">
+                        <mutation component_type="TextBox" instance_name="SeuilSaisi" is_generic="false" property_name="Text" set_or_get="get" />
+                        <field name="COMPONENT_SELECTOR">SeuilSaisi</field>
+                        <field name="PROP">Text</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </value>
+          </block>
+        </value>
+        <value name="ARG1">
+          <block type="text" id="v2_34">
+            <field name="TEXT">prise</field>
+          </block>
+        </value>
       </block>
     </statement>
   </block>
