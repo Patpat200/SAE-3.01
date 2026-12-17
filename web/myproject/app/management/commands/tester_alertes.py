@@ -1,10 +1,9 @@
 """Vérifie la livraison des alertes aux destinations déjà configurées."""
 
 from django.conf import settings
-from django.core.mail import EmailMessage
 from django.core.management.base import BaseCommand, CommandError
 
-from app.services.notifications import envoyer_pushbullet, envoyer_sms_free
+from app.services.notifications import envoyer_mail, envoyer_pushbullet, envoyer_sms_free
 
 
 class Command(BaseCommand):
@@ -18,9 +17,10 @@ class Command(BaseCommand):
         canal = options["canal"]
         if canal == "mail" and (
             not settings.ALERT_EMAIL_TO
-            or settings.MAILERS["default"]["BACKEND"] != "django.core.mail.backends.smtp.EmailBackend"
+            or (not settings.BREVO_API_KEY
+                and settings.MAILERS["default"]["BACKEND"] != "django.core.mail.backends.smtp.EmailBackend")
         ):
-            raise CommandError("Configure SMTP et ALERT_EMAIL_TO pour tester une livraison réelle.")
+            raise CommandError("Configure BREVO_API_KEY (ou SMTP) et ALERT_EMAIL_TO pour tester un vrai envoi.")
         try:
             if canal == "sms":
                 envoyer_sms_free(message)
@@ -28,12 +28,7 @@ class Command(BaseCommand):
                 envoyer_pushbullet("Test SAE301", message)
             else:
                 for adresse in settings.ALERT_EMAIL_TO:
-                    resultat = EmailMessage(
-                        subject="Test SAE301", body=message,
-                        from_email=settings.DEFAULT_FROM_EMAIL, to=[adresse],
-                    ).send()
-                    if resultat != 1:
-                        raise ValueError("Le serveur SMTP n'a pas confirmé un envoi.")
+                    envoyer_mail(adresse, "Test SAE301", message)
         except ValueError as erreur:
             raise CommandError(str(erreur)) from None
         except Exception:

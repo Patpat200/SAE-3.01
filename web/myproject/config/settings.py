@@ -152,13 +152,18 @@ if MAILERS['default']['BACKEND'] == 'django.core.mail.backends.smtp.EmailBackend
         'use_tls': os.environ.get('SMTP_TLS', '1') == '1',
         'timeout': 10,
     }
-DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'sae301@localhost')
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'no-reply@gregos.org')
+# Mails d'alerte envoyés par l'API HTTP de Brevo (clé « xkeysib-... », jamais dans Git).
+BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '')
+BREVO_SENDER_NAME = os.environ.get('BREVO_SENDER_NAME', 'Prises SAE301')
 ALERT_EMAIL_TO = [v.strip() for v in os.environ.get('ALERT_EMAIL_TO', '').split(',') if v.strip()]
 FREE_MOBILE_SMS_USER = os.environ.get('FREE_MOBILE_SMS_USER', '')
 FREE_MOBILE_SMS_KEY = os.environ.get('FREE_MOBILE_SMS_KEY', '')
 # Jeton d'accès Pushbullet (pushbullet.com > Settings > Access Tokens).
 # Les notifications arrivent sur le téléphone même quand l'application est fermée.
 PUSHBULLET_TOKEN = os.environ.get('PUSHBULLET_TOKEN', '')
+# Notification sur le téléphone à chaque allumage / extinction d'une prise.
+NOTIFIER_CHANGEMENT_ETAT = os.environ.get('NOTIFIER_CHANGEMENT_ETAT', '1') == '1'
 
 LOGIN_URL = 'connexion'
 LOGIN_REDIRECT_URL = 'home'

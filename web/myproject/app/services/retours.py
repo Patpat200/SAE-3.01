@@ -71,8 +71,17 @@ def recevoir_etat(identifiant: str, donnees: dict) -> bool:
     if prise.boot_id != donnees["boot_id"] or not prise.en_ligne:
         prise.programme_cible = None
     if prise.relais != donnees["relais"]:
-        Evenement.objects.create(prise=prise, type="relais",
-            donnees={"avant": prise.relais, "apres": donnees["relais"], "origine": donnees["origine"]})
+        origine = donnees["origine"]
+        if origine == "commande" and donnees.get("commande_id"):
+            # Distingue une commande manuelle d'une plage horaire.
+            commande = Commande.objects.filter(pk=donnees["commande_id"], prise=prise).first()
+            if commande:
+                origine = commande.origine
+        evenement = Evenement.objects.create(prise=prise, type="relais",
+            donnees={"avant": prise.relais, "apres": donnees["relais"], "origine": origine})
+        # Pas de notification pour le tout premier état connu (prise qui démarre).
+        if prise.relais is not None and settings.NOTIFIER_CHANGEMENT_ETAT and settings.PUSHBULLET_TOKEN:
+            Notification.objects.get_or_create(evenement=evenement, canal="pushbullet", destinataire="Pushbullet")
     prise.relais = donnees["relais"]
     prise.led = donnees["led"]
     prise.temperature = donnees.get("temperature")

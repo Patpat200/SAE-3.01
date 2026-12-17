@@ -349,6 +349,84 @@ class AlertesTests(BaseTest):
         self.assertEqual(Notification.objects.get().statut, "envoyee")
 
 
+    @override_settings(ALERT_EMAIL_TO=["alerte@example.com"], FREE_MOBILE_SMS_USER="", FREE_MOBILE_SMS_KEY="",
+                       PUSHBULLET_TOKEN="", BREVO_API_KEY="xkeysib-test", DEFAULT_FROM_EMAIL="no-reply@gregos.org")
+    def test_mail_temperature_par_brevo(self) -> None:
+        """Le dépassement de seuil part par l'API HTTP de Brevo depuis no-reply@gregos.org."""
+        prise = self.prise(seuil_temperature=30)
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, temperature=31.5))
+        with patch("app.services.notifications.build_opener") as construire:
+            ouvrir = construire.return_value.open
+            ouvrir.return_value.__enter__.return_value.status = 201
+            envoyer_notifications()
+            envoyer_notifications()
+        ouvrir.assert_called_once()
+        requete = ouvrir.call_args.args[0]
+        self.assertEqual(requete.full_url, "https://api.brevo.com/v3/smtp/email")
+        self.assertEqual(requete.get_header("Api-key"), "xkeysib-test")
+        donnees = json.loads(requete.data)
+        self.assertEqual(donnees["sender"]["email"], "no-reply@gregos.org")
+        self.assertEqual(donnees["to"], [{"email": "alerte@example.com"}])
+        self.assertIn("31.5", donnees["textContent"])
+        self.assertIn("htmlContent", donnees)
+        self.assertEqual(Notification.objects.get().statut, "envoyee")
+
+    @override_settings(ALERT_EMAIL_TO=["alerte@example.com"], PUSHBULLET_TOKEN="", BREVO_API_KEY="xkeysib-faux",
+                       FREE_MOBILE_SMS_USER="", FREE_MOBILE_SMS_KEY="")
+    def test_brevo_refus_note_en_echec(self) -> None:
+        """Une clé refusée par Brevo est notée en échec avec le code HTTP."""
+        from urllib.error import HTTPError
+        from io import BytesIO
+        prise = self.prise(seuil_temperature=30)
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, temperature=31))
+        refus = HTTPError("https://api.brevo.com/v3/smtp/email", 401, "Unauthorized", {},
+                          BytesIO(b'{"message":"Key not found"}'))
+        with patch("app.services.notifications.build_opener") as construire:
+            construire.return_value.open.side_effect = refus
+            envoyer_notifications()
+        notification = Notification.objects.get()
+        self.assertEqual(notification.statut, "echec")
+        self.assertIn("401", notification.erreur)
+
+
+class ChangementEtatTests(BaseTest):
+    """Notification sur le téléphone quand une prise s'allume ou s'éteint."""
+    @override_settings(PUSHBULLET_TOKEN="o.jeton-de-test", NOTIFIER_CHANGEMENT_ETAT=True)
+    def test_allumage_et_extinction_notifies(self) -> None:
+        prise = self.prise()
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, sequence=1, relais=False))
+        self.assertFalse(Notification.objects.exists())  # premier état : pas de notification
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, sequence=2, relais=True, origine="bouton"))
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, sequence=3, relais=True))
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, sequence=4, relais=False, origine="bouton"))
+        self.assertEqual(Notification.objects.filter(canal="pushbullet").count(), 2)
+        with patch("app.services.notifications.build_opener") as construire:
+            ouvrir = construire.return_value.open
+            ouvrir.return_value.__enter__.return_value.status = 200
+            envoyer_notifications()
+        titres = [json.loads(appel.args[0].data)["title"] for appel in ouvrir.call_args_list]
+        self.assertEqual(titres, ["Lampe allumée", "Lampe éteinte"])
+        corps = json.loads(ouvrir.call_args_list[0].args[0].data)["body"]
+        self.assertIn("bouton de la prise", corps)
+
+    @override_settings(PUSHBULLET_TOKEN="o.jeton-de-test", NOTIFIER_CHANGEMENT_ETAT=True)
+    def test_origine_plage_horaire(self) -> None:
+        prise = self.prise(relais=False)
+        commande = creer_commandes([prise], "relais", True, origine="horaires")[0]
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, relais=True, origine="commande",
+                                                           commande_id=str(commande.pk)))
+        evenement = Evenement.objects.get(type="relais")
+        self.assertEqual(evenement.donnees["origine"], "horaires")
+        from app.services.notifications import texte_notification
+        self.assertIn("plage horaire", texte_notification(evenement)[1])
+
+    @override_settings(PUSHBULLET_TOKEN="o.jeton-de-test", NOTIFIER_CHANGEMENT_ETAT=False)
+    def test_desactivable(self) -> None:
+        prise = self.prise(relais=False)
+        recevoir_etat(prise.identifiant_mqtt, self.message(prise, relais=True))
+        self.assertFalse(Notification.objects.exists())
+
+
 class SeuilTests(BaseTest):
     """Limite de température réglable depuis le site et le téléphone."""
 

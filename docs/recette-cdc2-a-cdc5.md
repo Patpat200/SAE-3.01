@@ -25,8 +25,13 @@ l'identifiant après coupure et l'appui long.
 
 ## Notifications Pushbullet
 
-Pushbullet affiche l'alerte de température sur le téléphone même quand
-l'application de la prise est fermée.
+Pushbullet affiche sur le téléphone, même quand l'application de la prise est
+fermée :
+
+- l'alerte de dépassement de température ;
+- chaque allumage et extinction d'une prise (« Bureau allumée (bouton de la
+  prise) », « … (site ou application) », « … (plage horaire) »). Mettre
+  `NOTIFIER_CHANGEMENT_ETAT=0` dans `/etc/sae301/alertes.env` pour les couper.
 
 1. Créer un compte sur <https://www.pushbullet.com> et installer l'application
    **Pushbullet** sur le téléphone, connectée au même compte.
@@ -37,6 +42,29 @@ l'application de la prise est fermée.
    redémarrer.
 4. Sur le site (**Limite de température**) ou dans l'application
    (**Modifier**), régler le **seuil de température** de la prise, puis tester avec `manage.py tester_alertes` ou en chauffant la sonde.
+
+## Mail d'alerte avec Brevo
+
+Le mail de dépassement de température part de `no-reply@gregos.org` par
+l'API HTTP de Brevo (pas de SMTP à configurer).
+
+1. Dans Brevo : **Senders, Domains & Dedicated IPs → Domains**, vérifier et
+   authentifier le domaine `gregos.org` (enregistrements DNS DKIM/DMARC
+   fournis par Brevo). Sans cela, Brevo refuse ou classe en spam.
+2. **SMTP & API → API Keys → Generate a new API key**. La clé commence par
+   `xkeysib-`. Ne jamais la mettre dans Git.
+3. Sur le Pi, dans `/etc/sae301/alertes.env` :
+
+   ```ini
+   BREVO_API_KEY=xkeysib-xxxxx
+   DEFAULT_FROM_EMAIL=no-reply@gregos.org
+   ALERT_EMAIL_TO=adresse1@exemple.fr,adresse2@exemple.fr
+   ```
+
+4. Redémarrer `sae301-iot` et `sae301-alertes`, puis tester avec
+   `manage.py tester_alertes mail`.
+
+Quand `BREVO_API_KEY` est vide, l'envoi utilise le serveur SMTP ci-dessous.
 
 ## Mail et SMS Free
 
@@ -51,13 +79,15 @@ Sur le Pi, créer `/etc/sae301/alertes.env` lisible par root uniquement :
 FREE_MOBILE_SMS_USER=
 FREE_MOBILE_SMS_KEY=
 PUSHBULLET_TOKEN=
+NOTIFIER_CHANGEMENT_ETAT=1
+BREVO_API_KEY=
 MAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
 SMTP_HOST=
 SMTP_PORT=587
 SMTP_USER=
 SMTP_PASSWORD=
 SMTP_TLS=1
-DEFAULT_FROM_EMAIL=
+DEFAULT_FROM_EMAIL=no-reply@gregos.org
 ALERT_EMAIL_TO=
 ```
 
